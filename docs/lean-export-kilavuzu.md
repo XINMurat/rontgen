@@ -23,7 +23,7 @@ Opsiyonel girdi: `<docs>/lean-export/bildirimler.json`, şema: `schemas/bildirim
 
 Bir kart: ifade/özet, varsayımlar, sonuç, zincirdeki rol, açık soru, kaynak veya export dayanağı, ikinci okuyucu durumu ve sonraki okuma bağlantıları içerir. Ham tip/gövde referansları ayrıntıda korunur. İfade özetini tam Lean tipi olarak sunmayın. Universe veya binder bilgisi atlanıyorsa belirtin.
 
-### Rehber şablonu
+### Kılavuz şablonu
 
 1. İnceleme tarihi, kaynak commit'i ve export kimliği.
 2. Önceki kaynak okuma turlarıyla yeni export turlarını eşleyen tablo.
