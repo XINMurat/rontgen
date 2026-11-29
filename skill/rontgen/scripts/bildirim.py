@@ -70,9 +70,13 @@ def panel(docs, lang):
     assets=Path(__file__).resolve().parents[1]/'assets'
     safe=json.dumps(d,ensure_ascii=False).replace('<','\\u003c').replace('\u2028','\\u2028').replace('\u2029','\\u2029')
     heading='Lean bildirimlerini keşfet' if lang!='en' else 'Explore Lean declarations'
-    static=''.join('<details><summary>'+escape(r['name'])+'</summary><p>'+escape(r['explanation']['summary']['en' if lang=='en' else 'tr'])+'</p></details>' for r in d['declarations'])
+    key='en' if lang=='en' else 'tr'
+    static=''.join('<details><summary>'+escape(r['name'])+'</summary><p>'
+                   +escape(r['explanation']['summary'][key])+'</p></details>' for r in d['declarations'])
     decl=('<section id="declarations"><h2>'+heading+'</h2><div id="declaration-app">'+static+'</div>'
-            f'<noscript>{len(d["declarations"])} bildirim / declarations; {d["coverage"]["source_matches"]} kaynak eşleşmesi / source matches. See embedded verification metadata.</noscript></section>'
+            f'<noscript>{len(d["declarations"])} bildirim / declarations; '
+            f'{d["coverage"]["source_matches"]} kaynak eşleşmesi / source matches. '
+            'See embedded verification metadata.</noscript></section>'
             '<script type="application/json" id="declaration-data">'+safe+'</script><style>'+(assets/'bildirim.css').read_text(encoding='utf-8')+'</style>')
     # Reader order: one question and one route first, the evidence explorer after it.
     return start_panel(d,transition_data(docs),docs)+transition_panel(docs,lang)+decl
@@ -118,11 +122,14 @@ def start_panel(d,t,docs=None):
     if route:
         h.append('<ol class="route">')
         for i in route:h.append('<li><a href="#t-'+escape(i,quote=True)+'">'+bi(cards[i]['title'])+'</a></li>')
-        h.append('</ol><p class="muted">'+bi({'tr':'Her adım tek bir geçişi anlatır ve kaynak dosyaya bağlıdır. Ayrıntılı kartlar rotadan sonra gelir.',
+        h.append('</ol><p class="muted">'+bi({'tr':'Her adım tek bir geçişi anlatır ve kaynak dosyaya bağlıdır. '
+                                                   'Ayrıntılı kartlar rotadan sonra gelir.',
                                              'en':'Each step explains one transition and links to its source file. Deeper cards follow the route.'})+'</p>')
     if docs and (Path(docs)/ROUTE_DOC).exists():
-        if href(ROUTE_DOC):h.append('<p class="start-doc">'+a(ROUTE_DOC,bi({'tr':'Tek okuma yolu belgesi: önkoşullar, yedi adım, nesneler, örnekler, koşullar, açık sınırlar',
-                                                                    'en':'Single reading-route document (Turkish): prerequisites, seven steps, objects, examples, conditions, open limits'}))+'</p>')
+        label={'tr':'Tek okuma yolu belgesi: önkoşullar, yedi adım, nesneler, örnekler, koşullar, açık sınırlar',
+               'en':'Single reading-route document (Turkish): prerequisites, seven steps, objects, examples, '
+                     'conditions, open limits'}
+        if href(ROUTE_DOC):h.append('<p class="start-doc">'+a(ROUTE_DOC,bi(label))+'</p>')
     c=d['coverage']
     strip=[(len(d['declarations']),{'tr':'bildirim sorgulandı','en':'declarations queried'}),
            (c['source_matches'],{'tr':'kaynağa eşlendi (ad düzeyinde)','en':'matched to source (by name)'}),
@@ -133,6 +140,9 @@ def start_panel(d,t,docs=None):
     return ''.join(h)
 
 
+MATH_DOC='lean-export/MATEMATIKSEL-GECIS.md'
+
+
 def transition_panel(docs, lang):
     d=transition_data(docs)
     if not d:return ''
@@ -140,7 +150,8 @@ def transition_panel(docs, lang):
     by={c['id']:c for c in d['cards']}
     if len(by)!=len(d['cards']):raise ValueError('Duplicate transition ID')
     h=['<section id="math-transitions"><h2>'+bi(d['title'])+'</h2><p>'+bi(d['status'])+'</p>',
-       ('<p>'+a('lean-export/MATEMATIKSEL-GECIS.md',bi({'tr':'Ayrıntılı matematiksel açıklama','en':'Detailed mathematical explanation (Turkish)'}))+'</p>' if href('lean-export/MATEMATIKSEL-GECIS.md') else '')]
+       ('<p>'+a(MATH_DOC,bi({'tr':'Ayrıntılı matematiksel açıklama',
+                              'en':'Detailed mathematical explanation (Turkish)'}))+'</p>' if href(MATH_DOC) else '')]
     order=route+[c['id'] for c in d['cards'] if c['id'] not in route]
     for k,cid in enumerate(order):
         c=by[cid];src=c['source']
@@ -168,7 +179,8 @@ def transition_panel(docs, lang):
             h.append('<p class="t-nav">'+' · '.join(nav)+'</p>')
         h.append('</details>')
     h+=['</section><style>.transition-en{display:none}html[lang=en] .transition-tr{display:none}html[lang=en] .transition-en{display:inline}'
-        '#math-transitions details{padding:12px;border:1px solid var(--line);border-radius:8px;margin:8px 0}#math-transitions details.t-more{border-style:dashed}'
+        '#math-transitions details{padding:12px;border:1px solid var(--line);border-radius:8px;margin:8px 0}'
+        '#math-transitions details.t-more{border-style:dashed}'
         '#math-transitions summary{cursor:pointer}#math-transitions dd{margin:6px 0 12px;overflow-wrap:anywhere}#math-transitions p{overflow-wrap:anywhere}'
         '#math-transitions .step{font-size:.8em;padding:2px 6px;border:1px solid var(--line);border-radius:10px;margin-right:4px}'
         '#start{border:2px solid var(--c0);padding:20px;border-radius:14px;margin:24px 0}#start .start-q{font-size:1.1em;font-weight:600}'

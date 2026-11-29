@@ -4,8 +4,17 @@ from bildirim import validate,panel
 
 def fixture():
     bi={'tr':'Özet','en':'Summary'}
-    r={'name':'main','type_dependencies':['Prop'],'proof_dependencies':['helper'],'source_mapping':{},'evidence':{'export':'example','type_expr_id':1,'value_expr_id':2,'reader':'reader.py','reader_sha256':'test'},'explanation':{'summary':bi,'role':bi,'open_question':bi,'inputs':'','output':'Prop','tier':'H','review':'author-only'},'next_reading':['helper']}
-    return {'schema_version':1,'updated':'2026-11-28','source_commit':'test','export':{'sha256':'test','lean':'test','format':'3.1.0','hash_verified':False,'url':'example'},'verification':{'kernel_rechecked':False,'source_semantic_equivalence':'not-checked','tactic_trace':False,'second_reader':'not-performed'},'coverage':{'queried_declarations':1,'source_matches':0,'reading_ledger_date':'2026-11-26'},'declarations':[r],'edges':[{'from':'main','to':'Prop','kind':'type','evidence':'export-direct-reference'},{'from':'main','to':'helper','kind':'proof','evidence':'export-direct-reference'}],'frontier':['Prop','helper']}
+    r={'name':'main','type_dependencies':['Prop'],'proof_dependencies':['helper'],'source_mapping':{},
+       'evidence':{'export':'example','type_expr_id':1,'value_expr_id':2,'reader':'reader.py','reader_sha256':'test'},
+       'explanation':{'summary':bi,'role':bi,'open_question':bi,'inputs':'','output':'Prop','tier':'H','review':'author-only'},
+       'next_reading':['helper']}
+    return {'schema_version':1,'updated':'2026-11-28','source_commit':'test',
+            'export':{'sha256':'test','lean':'test','format':'3.1.0','hash_verified':False,'url':'example'},
+            'verification':{'kernel_rechecked':False,'source_semantic_equivalence':'not-checked','tactic_trace':False,'second_reader':'not-performed'},
+            'coverage':{'queried_declarations':1,'source_matches':0,'reading_ledger_date':'2026-11-26'},
+            'declarations':[r],'edges':[{'from':'main','to':'Prop','kind':'type','evidence':'export-direct-reference'},
+                     {'from':'main','to':'helper','kind':'proof','evidence':'export-direct-reference'}],
+            'frontier':['Prop','helper']}
 class DeclarationTests(unittest.TestCase):
     def test_valid(self): self.assertEqual(validate(fixture())['coverage']['queried_declarations'],1)
     def test_missing_edge(self):
@@ -46,9 +55,11 @@ class DeclarationTests(unittest.TestCase):
         self.assertLess(h.index('id="t-b"'),h.index('id="t-a"'));self.assertIn('Adım 1/2',h);self.assertIn('href="#t-a"',h)
     def test_public_links(self):
         tmp=self._with_transitions(['a'])
-        (Path(tmp.name)/'lean-export/yayin-baglantilari.json').write_text(json.dumps({'map':{'lean-export/MATEMATIKSEL-GECIS.md':None},'prefix':{'../lean/':'https://example.org/blob/x/lean/'}}),encoding='utf-8')
+        (Path(tmp.name)/'lean-export/yayin-baglantilari.json').write_text(json.dumps(
+            {'map':{'lean-export/MATEMATIKSEL-GECIS.md':None},'prefix':{'../lean/':'https://example.org/blob/x/lean/'}}),encoding='utf-8')
         h=panel(tmp.name,'tr')
-        self.assertIn('href="https://example.org/blob/x/lean/src/A.lean"',h);self.assertNotIn('href="lean-export/MATEMATIKSEL-GECIS.md"',h);self.assertNotIn('href="../lean/',h)
+        self.assertIn('href="https://example.org/blob/x/lean/src/A.lean"',h)
+        self.assertNotIn('href="lean-export/MATEMATIKSEL-GECIS.md"',h);self.assertNotIn('href="../lean/',h)
         (Path(tmp.name)/'lean-export/yayin-baglantilari.json').write_text(json.dumps({'map':{'x':'file:///C:/secret'}}),encoding='utf-8')
         with self.assertRaises(ValueError):panel(tmp.name,'tr')
         tmp.cleanup()

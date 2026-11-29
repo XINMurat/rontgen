@@ -46,4 +46,4 @@ holds it: if the same text occurs twice in the file, the sentence names the
 enclosing function. `atif.py` warns about such anchors (`COKLU`); choose a
 longer piece of the line.
 
-Lean proof exports and unexplained mathematical steps: [bildirimler.md](bildirimler.md), [matematiksel-gecis.md](matematiksel-gecis.md).
+Lean proof exports and mathematical steps: [lean-export.md](lean-export.md).
