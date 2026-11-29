@@ -45,7 +45,7 @@ Her geçiş için: nesnelerin anlamı, tam varsayımlar, nicem sırası, giriş 
 
 Asimptotik argümanda hangi sabitin hangi değişkene bağlı olduğunu yazın. Pencerelerdeki bir sınırı bütün büyük değerlere genişletmeyin. Yardımcı göstergelerin eşitliğini veya dönüşümünü ayrı adım olarak izleyin. Örnek parametreler yalnız öğretici örnektir; Lean doğrulaması yerine geçmez.
 
-Opsiyonel pano girdisi `<docs>/lean-export/gecisler.json`: schema_version=1, iki dilli title/status, cards listesi; her kart id, title, inputs, result, reason, open, source(path,line,sha256), evidence ve review taşır. Kartlar kaynak okuması ile export gözlemini karıştırmamalı. Ayrıntılı anlatım MATEMATIKSEL-GECIS.md içinde tutulabilir.
+Opsiyonel pano girdisi `<docs>/lean-export/gecisler.json`: schema_version=1, iki dilli title/status, cards listesi; her kart id, title, inputs, result, reason, open, source(path,line,sha256), evidence ve review taşır. Kartlar kaynak okuması ile export gözlemini karıştırmamalı. Ayrıntılı anlatım MATEMATIKSEL-GECIS.md içinde tutulabilir. İsteğe bağlı alanlar: route (rota kart kimlikleri), question ve limits (iki dilli; başlangıç sorusu ve sınır cümlesi), route_doc, route_doc_label ve math_doc (belge yolları). `bildirimler.json` yoksa pano yalnız rotayı ve kartları gösterir; bildirim gezgini ve onun sekmesi çıkmaz. Export sorgulanmamış bir kaynak okuması için budur; bildirim verisi uydurulmaz.
 
 Tekrar deneyinde önceki makale, girdiler, sorular ve dış karşılaştırma tabanı sabitlenir. Yeni açıklama önce üretilir, ardından yeni makale yazılır. Ek kaynak okuması, yazarın öğrendikleri ve skill değişimi ayrıştırılamıyorsa nedensel fayda iddiası yapılmaz. Bağımsız okuyucu yoksa anlama olasılığı veya başarı yüzdesi raporlanmaz.
 

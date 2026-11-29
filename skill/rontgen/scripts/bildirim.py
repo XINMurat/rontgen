@@ -62,9 +62,14 @@ def a(local, inner):
 def panel(docs, lang):
     if not docs:return ''
     p=Path(docs)/'lean-export/bildirimler.json'
-    if not p.exists():return ''
-    d=validate(json.loads(p.read_text(encoding='utf-8')))
     global _LINKS
+    if not p.exists():
+        # A source-read route without an export: route and cards only, no declaration explorer.
+        t=transition_data(docs)
+        if not t:return ''
+        _LINKS=load_links(docs)
+        return start_panel(None,t,docs)+transition_panel(docs,lang)
+    d=validate(json.loads(p.read_text(encoding='utf-8')))
     _LINKS=load_links(docs)
     if _LINKS is not None:d=dict(d,public_links=_LINKS)
     assets=Path(__file__).resolve().parents[1]/'assets'
@@ -118,25 +123,29 @@ def start_panel(d,t,docs=None):
     cards={c['id']:c for c in t['cards']} if t else {}
     route=route_of(t)
     h=['<section id="start"><h2>'+bi({'tr':'Buradan başlayın','en':'Start here'})+'</h2>',
-       '<p class="start-q">'+bi(START_Q)+'</p>']
+       '<p class="start-q">'+bi((t or {}).get('question') or START_Q)+'</p>']
     if route:
         h.append('<ol class="route">')
         for i in route:h.append('<li><a href="#t-'+escape(i,quote=True)+'">'+bi(cards[i]['title'])+'</a></li>')
         h.append('</ol><p class="muted">'+bi({'tr':'Her adım tek bir geçişi anlatır ve kaynak dosyaya bağlıdır. '
                                                    'Ayrıntılı kartlar rotadan sonra gelir.',
                                              'en':'Each step explains one transition and links to its source file. Deeper cards follow the route.'})+'</p>')
-    if docs and (Path(docs)/ROUTE_DOC).exists():
+    route_doc=(t or {}).get('route_doc') or ROUTE_DOC
+    if docs and (Path(docs)/route_doc).exists():
         label={'tr':'Tek okuma yolu belgesi: önkoşullar, yedi adım, nesneler, örnekler, koşullar, açık sınırlar',
                'en':'Single reading-route document (Turkish): prerequisites, seven steps, objects, examples, '
                      'conditions, open limits'}
-        if href(ROUTE_DOC):h.append('<p class="start-doc">'+a(ROUTE_DOC,bi(label))+'</p>')
-    c=d['coverage']
-    strip=[(len(d['declarations']),{'tr':'bildirim sorgulandı','en':'declarations queried'}),
-           (c['source_matches'],{'tr':'kaynağa eşlendi (ad düzeyinde)','en':'matched to source (by name)'}),
-           (len(d['frontier']),{'tr':'hedef henüz sorgulanmadı','en':'targets not yet queried'})]
+        label=(t or {}).get('route_doc_label') or label
+        if href(route_doc):h.append('<p class="start-doc">'+a(route_doc,bi(label))+'</p>')
+    strip=[]
+    if d:
+        c=d['coverage']
+        strip=[(len(d['declarations']),{'tr':'bildirim sorgulandı','en':'declarations queried'}),
+               (c['source_matches'],{'tr':'kaynağa eşlendi (ad düzeyinde)','en':'matched to source (by name)'}),
+               (len(d['frontier']),{'tr':'hedef henüz sorgulanmadı','en':'targets not yet queried'})]
     if t:strip.append((len(t['cards']),{'tr':'geçiş kartı','en':'transition cards'}))
     h.append('<div class="start-strip">'+''.join('<span><b>'+str(n)+'</b> '+bi(l)+'</span>' for n,l in strip)+'</div>')
-    h.append('<p class="muted">'+bi(LIMITS)+'</p></section>')
+    h.append('<p class="muted">'+bi((t or {}).get('limits') or LIMITS)+'</p></section>')
     return ''.join(h)
 
 
@@ -150,8 +159,8 @@ def transition_panel(docs, lang):
     by={c['id']:c for c in d['cards']}
     if len(by)!=len(d['cards']):raise ValueError('Duplicate transition ID')
     h=['<section id="math-transitions"><h2>'+bi(d['title'])+'</h2><p>'+bi(d['status'])+'</p>',
-       ('<p>'+a(MATH_DOC,bi({'tr':'Ayrıntılı matematiksel açıklama',
-                              'en':'Detailed mathematical explanation (Turkish)'}))+'</p>' if href(MATH_DOC) else '')]
+       ('<p>'+a(d.get('math_doc',MATH_DOC),bi({'tr':'Ayrıntılı matematiksel açıklama',
+                              'en':'Detailed mathematical explanation (Turkish)'}))+'</p>' if href(d.get('math_doc',MATH_DOC)) else '')]
     order=route+[c['id'] for c in d['cards'] if c['id'] not in route]
     for k,cid in enumerate(order):
         c=by[cid];src=c['source']

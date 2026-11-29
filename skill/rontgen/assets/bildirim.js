@@ -1,5 +1,8 @@
 (() => {
-const raw=document.getElementById('declaration-data');if(!raw)return;
+const raw=document.getElementById('declaration-data');
+// Without declaration data (a source-read route, no export) only the tabs below run.
+const lang0=()=>document.documentElement.lang==='en'?'en':'tr',T0=(tr,en)=>lang0()==='tr'?tr:en;
+if(raw){
 const D=JSON.parse(raw.textContent), root=document.getElementById('declaration-app'), section=document.getElementById('declarations');
 const rows=new Map(D.declarations.map(x=>[x.name,x]));let chosen='riemannHypothesis', filter='proof', search='';
 if(!rows.has(chosen))chosen=D.declarations[0]?.name;
@@ -56,9 +59,11 @@ const inc=D.edges.filter(e=>e.to===chosen&&(filter==='both'||e.kind===filter));c
 const provenance=node('details',null,root);node('summary',T('Sürüm ve doğrulama sınırları','Versions and verification limits'),provenance);node('pre',JSON.stringify({updated:D.updated,source_commit:D.source_commit,export:D.export,verification:D.verification},null,2),provenance);
 }
 new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});render();
+}
 // Three tabs: route, declarations, charts and structure. Without script every section stays visible.
 if(document.querySelectorAll&&document.getElementById('start')){
- const main=section.parentElement,all=[...main.children].filter(n=>n.tagName==='SECTION');
+ const main=document.getElementById('start').parentElement,all=[...main.children].filter(n=>n.tagName==='SECTION');
+ const hasDecl=!!document.getElementById('declarations');
  const groups={route:['start','math-transitions'],decl:['declarations']};
  const tabOf=s=>groups.route.includes(s.id)?'route':groups.decl.includes(s.id)?'decl':'map';
  const bar=document.createElement('nav');bar.className='pano-tabs';bar.setAttribute('role','tablist');
@@ -66,8 +71,8 @@ if(document.querySelectorAll&&document.getElementById('start')){
  const buttons={};let cur='route';
  const ts=document.getElementById('trust-sec');const emptyTrust=ts&&ts.hidden;
  const show=t=>{cur=t;all.forEach(s=>{s.hidden=tabOf(s)!==t||(s===ts&&emptyTrust);});Object.entries(buttons).forEach(([k,b])=>b.setAttribute('aria-selected',String(k===t)));};
- const label=()=>Object.entries(buttons).forEach(([k,b])=>b.textContent=T(...names[k]));
- Object.keys(names).forEach(k=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.onclick=()=>show(k);buttons[k]=b;bar.append(b);});
+ const label=()=>Object.entries(buttons).forEach(([k,b])=>b.textContent=T0(...names[k]));
+ Object.keys(names).filter(k=>k!=='decl'||hasDecl).forEach(k=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.onclick=()=>show(k);buttons[k]=b;bar.append(b);});
  main.insertBefore(bar,all[0]);label();show('route');
  new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  // A link to an anchor in another tab opens that tab first.
