@@ -114,6 +114,12 @@ blind-spot table, before reading, with a self-test and a control. One probe
 has been written so far; whether probes pay for themselves is unmeasured.
 Contract: `references/sonda.md` and the head of `scripts/sonda.py`.
 
+For elaborated Lean declarations or published proof exports, read
+[references/bildirimler.md](references/bildirimler.md). Keep declaration-level
+type/body references separate from file imports. Generated declarations may
+use export hash + declaration name + expression IDs as evidence when no
+source line is established; this is not kernel verification.
+
 ### 4. Read — navigation documents first, then the hotspots
 
 Open the project's own navigation documents first (`belge.md` ranks them)
@@ -257,3 +263,5 @@ arm without the skill 4.5 to 6), held 19, 19 and 18 of 20 in a blind check
 8. On a Go repository three runs covered 7 of 14 on average against 2 for the
 arm without the skill, and held 18.7 of 20 against 19.
 The second reader before delivery remains the one step that raised accuracy.
+
+For mathematical code where a dependency map leaves an inference unexplained, use [references/matematiksel-gecis.md](references/matematiksel-gecis.md): track inequalities, quantifier order, bridge identities and unresolved subproofs.

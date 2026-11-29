@@ -68,6 +68,10 @@ measurement. So:
 - **Stop at the edge of what was read.** Name the files that were opened. A
   module note written from file names is `[H]` and must say it.
 
+For generated Lean declarations without a source location, use the export
+evidence contract and card template in [bildirimler.md](bildirimler.md).
+Keep interpretation and independent review separate from observed references.
+
 ## 1. Reading order — `okuma-sirasi.md`
 
 Five to ten files, ordered so each makes the next easier. One line each:
