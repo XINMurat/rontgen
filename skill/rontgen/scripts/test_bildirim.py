@@ -63,6 +63,15 @@ class DeclarationTests(unittest.TestCase):
         (Path(tmp.name)/'lean-export/yayin-baglantilari.json').write_text(json.dumps({'map':{'x':'file:///C:/secret'}}),encoding='utf-8')
         with self.assertRaises(ValueError):panel(tmp.name,'tr')
         tmp.cleanup()
+    def test_route_without_declarations(self):
+        tmp=self._with_transitions(['b','a'])
+        (Path(tmp.name)/'lean-export/bildirimler.json').unlink()
+        p=Path(tmp.name)/'lean-export/gecisler.json';t=json.loads(p.read_text(encoding='utf-8'))
+        t['question']={'tr':'Soru Q','en':'Question Q'};t['limits']={'tr':'Sınır L','en':'Limit L'}
+        p.write_text(json.dumps(t),encoding='utf-8')
+        h=panel(tmp.name,'tr');tmp.cleanup()
+        self.assertIn('id="start"',h);self.assertIn('id="math-transitions"',h);self.assertNotIn('id="declarations"',h)
+        self.assertIn('Soru Q',h);self.assertIn('Sınır L',h);self.assertNotIn('bildirim sorgulandı',h);self.assertIn('2</b>',h)
     def test_route_unknown_card(self):
         tmp=self._with_transitions(['zzz'])
         with self.assertRaises(ValueError):panel(tmp.name,'tr')
