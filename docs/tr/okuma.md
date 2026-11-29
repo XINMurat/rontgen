@@ -1,4 +1,4 @@
-> Kaynak: skill/rontgen/references/okuma.md · sha256:1fd448e41198 — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
+> Kaynak: skill/rontgen/references/okuma.md · sha256:f1d2b373bdaf — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
 
 # Okuma — adım 4'ün tamamı
 
@@ -50,3 +50,5 @@ yeniden kurulamaz. Bir çapa bir satırdaki metni kanıtlar, onu hangi
 fonksiyonun tuttuğunu değil: aynı metin dosyada iki kez geçiyorsa, cümle onu
 kapsayan fonksiyonu adlandırır. `atif.py` böyle çapalar için uyarır
 (`COKLU`); satırın daha uzun bir parçasını seçin.
+
+Lean ispat exportları ve matematiksel geçişler: `references/lean-export.md` (tam metin: `docs/lean-export-kilavuzu.md`).

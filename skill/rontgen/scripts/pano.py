@@ -38,6 +38,7 @@ from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # runs under python -I too
 from ortak import load_config  # noqa: E402
+from bildirim import panel as declaration_panel
 
 TOP_BLOCK, TOP_MATRIX, MAX_MODULES = 16, 12, 400
 
@@ -258,9 +259,11 @@ def html(y: dict, r: dict | None, lang: str, name: str | None = None, measured: 
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             f"<title>Röntgen · {escape(d['repo'])}</title>"
             f"<style>{asset('pano.css')}</style></head><body>"
-            f'{static_body(d, lang)}<script type="application/json" id="pano-data">{embed(d)}</script>'
+            f'{static_body(d, lang).replace("<section>", declaration_panel(docs, lang) + "<section>", 1)}'
+            f'<script type="application/json" id="pano-data">{embed(d)}</script>'
             f'<script type="application/json" id="pano-strings">{embed(STRINGS)}</script>'
             f"<script>\n{asset('pano.js')}</script>"
+            f"<script>\n{asset('bildirim.js')}</script>"
             "</body></html>\n")
 
 

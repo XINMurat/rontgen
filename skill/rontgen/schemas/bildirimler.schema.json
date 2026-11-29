@@ -1,0 +1,222 @@
+{
+  "type": "object",
+  "required": [
+    "schema_version",
+    "updated",
+    "source_commit",
+    "export",
+    "verification",
+    "coverage",
+    "declarations",
+    "edges",
+    "frontier"
+  ],
+  "properties": {
+    "schema_version": {
+      "enum": [
+        1
+      ]
+    },
+    "declarations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "type_dependencies",
+          "proof_dependencies",
+          "source_mapping",
+          "evidence",
+          "explanation",
+          "next_reading"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type_dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "proof_dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_mapping": {
+            "type": "object"
+          },
+          "explanation": {
+            "type": "object",
+            "required": [
+              "summary",
+              "inputs",
+              "output",
+              "role",
+              "open_question",
+              "review",
+              "tier"
+            ],
+            "properties": {
+              "summary": {
+                "type": "object",
+                "required": [
+                  "tr",
+                  "en"
+                ],
+                "properties": {
+                  "tr": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  }
+                }
+              },
+              "role": {
+                "type": "object",
+                "required": [
+                  "tr",
+                  "en"
+                ],
+                "properties": {
+                  "tr": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  }
+                }
+              },
+              "open_question": {
+                "type": "object",
+                "required": [
+                  "tr",
+                  "en"
+                ],
+                "properties": {
+                  "tr": {
+                    "type": "string"
+                  },
+                  "en": {
+                    "type": "string"
+                  }
+                }
+              },
+              "inputs": {
+                "type": "string"
+              },
+              "output": {
+                "type": "string"
+              },
+              "review": {
+                "enum": [
+                  "author-only"
+                ]
+              },
+              "tier": {
+                "enum": [
+                  "H"
+                ]
+              }
+            }
+          },
+          "next_reading": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "required": [
+              "export",
+              "type_expr_id",
+              "value_expr_id",
+              "reader",
+              "reader_sha256"
+            ],
+            "properties": {
+              "type_expr_id": {
+                "type": "integer"
+              },
+              "value_expr_id": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "kind",
+          "evidence"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "type",
+              "proof"
+            ]
+          },
+          "evidence": {
+            "enum": [
+              "export-direct-reference"
+            ]
+          }
+        }
+      }
+    },
+    "frontier": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "queried_declarations",
+        "source_matches",
+        "reading_ledger_date"
+      ]
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "kernel_rechecked",
+        "source_semantic_equivalence",
+        "tactic_trace",
+        "second_reader"
+      ]
+    },
+    "export": {
+      "type": "object",
+      "required": [
+        "sha256",
+        "lean",
+        "format",
+        "hash_verified",
+        "url"
+      ]
+    }
+  }
+}
