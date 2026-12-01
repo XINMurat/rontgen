@@ -47,6 +47,12 @@ Asimptotik argümanda hangi sabitin hangi değişkene bağlı olduğunu yazın. 
 
 Opsiyonel pano girdisi `<docs>/lean-export/gecisler.json`: schema_version=1, iki dilli title/status, cards listesi; her kart id, title, inputs, result, reason, open, source(path,line,sha256), evidence ve review taşır. Kartlar kaynak okuması ile export gözlemini karıştırmamalı. Ayrıntılı anlatım MATEMATIKSEL-GECIS.md içinde tutulabilir. İsteğe bağlı alanlar: route (rota kart kimlikleri), question ve limits (iki dilli; başlangıç sorusu ve sınır cümlesi), route_doc, route_doc_label ve math_doc (belge yolları). `bildirimler.json` yoksa pano yalnız rotayı ve kartları gösterir; bildirim gezgini ve onun sekmesi çıkmaz. Export sorgulanmamış bir kaynak okuması için budur; bildirim verisi uydurulmaz.
 
+Okuma iskeleti: `python skill/rontgen/scripts/okuma_iskeleti.py <docs> --lang tr|en -o TASLAK.md` aynı `gecisler.json` dosyasından
+bir okuma kılavuzu taslağı yazar. Rota sırasıyla her kart bir adımdır; girdi ve sonuç kaynak satırıyla **[K]**, gerekçe **[Y]**
+(yalnız yazarı gözden geçirdi), açık kalan **[O]** etiketi alır (İngilizcede [S]/[I]/[U]). Özet, ispatlanan ifadeler ve
+"nasıl yapıldı" bölümleri YAPILACAK olarak bırakılır; taslak hiçbir okuyucuda sınanmadığını kendisi söyler. Taslak kılavuz değildir:
+yazar boşlukları doldurur, atıfları denetler ve sonucu bir okuyucu turunda sınar.
+
 Tekrar deneyinde önceki makale, girdiler, sorular ve dış karşılaştırma tabanı sabitlenir. Yeni açıklama önce üretilir, ardından yeni makale yazılır. Ek kaynak okuması, yazarın öğrendikleri ve skill değişimi ayrıştırılamıyorsa nedensel fayda iddiası yapılmaz. Bağımsız okuyucu yoksa anlama olasılığı veya başarı yüzdesi raporlanmaz.
 
 ### Kalan açıklama boşluklarını kapatma
