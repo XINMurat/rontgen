@@ -72,7 +72,7 @@ def decls_c(text):
 
 def decls_rust(text):
     import rust_dili
-    return [(line, kind, name) for line, _, kind, name in rust_dili.outline(text, _line_of) if kind != 'impl']
+    return [(line, kind, name) for line, _, kind, name in rust_dili.outline(text, _line_of) if kind not in ('impl', 'mod')]
 
 
 def decls_go(text):
@@ -118,13 +118,35 @@ def index(root, lang='lean'):
 
 
 def used_names(text, lang='lean'):
+    """Names used in the file. In C, Rust and JVM code a name after a lower-case receiver (`a.iter()`, `self.len`)
+    is a method or field of a value whose type is unknown here; matching it by name alone pulls in every unrelated
+    declaration of that name, so such names are left out. Go keeps them: `pkg.Name` is how packages are used."""
     names = set()
-    for tok in TOKEN.findall(LANGS[lang][2](text)):
-        tok = tok.strip('.')
-        if tok and tok not in SKIP:
+    clean = LANGS[lang][2](text)
+    for m in TOKEN.finditer(clean):
+        tok = m.group().strip('.')
+        if not tok or tok in SKIP:
+            continue
+        if lang == 'lean':
             names.add(tok)
-            if lang != 'lean' and '.' in tok:
-                names.update(s for s in tok.split('.') if s and s not in SKIP)
+            continue
+        parts = [s for s in tok.split('.') if s]
+        before = clean[:m.start()].rstrip()[-1:]
+        chained = lang != 'go' and (m.group().startswith('.') or before == '.')
+        after = clean[m.end():].lstrip()[:1]
+        # a lower-case bare name that is neither called nor reached by a path is most likely a local variable
+        prev_word = re.findall(r'\w+', clean[max(0, m.start() - 12):m.start()])[-1:]
+        local = (lang != 'go' and len(parts) == 1 and parts[0][:1].islower() and after != '(' and before != ':'
+                 and not clean[m.end():m.end() + 1] == '!'
+                 and prev_word not in (['struct'], ['enum'], ['union'], ['class'], ['new'], ['impl'], ['dyn']))
+        if parts[0] not in SKIP and not chained and not local:
+            names.add(parts[0])
+        for prev, cur in zip(parts, parts[1:]):
+            if cur in SKIP:
+                continue
+            if lang != 'go' and prev[:1].islower():
+                continue
+            names.add(cur)
     return names
 
 
@@ -181,7 +203,10 @@ def bundle(root, target, kinds=None, limit=60):
     lang = lang_of(target)
     own = Path(target).resolve().relative_to(root.resolve()).as_posix()
     full, short = index(root, lang)
-    found = resolve(used_names((root / own).read_text(encoding='utf-8'), lang), full, short, own)
+    text = (root / own).read_text(encoding='utf-8')
+    own_names = {re.split(r'\.|::', d[2])[-1] for d in LANGS[lang][1](text)}
+    names = {n for n in used_names(text, lang) if re.split(r'\.|::', n)[-1] not in own_names}
+    found = resolve(names, full, short, own)
     single = sorted(((r, n) for r, n in found.items() if isinstance(r[0], str) and (not kinds or r[2] in kinds)),
                     key=lambda x: x[0])
     multi = sorted(n for r, n in found.items() if not isinstance(r[0], str))
