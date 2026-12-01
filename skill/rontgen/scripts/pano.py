@@ -164,14 +164,29 @@ def documents(docs: str | None) -> dict:
     if os.path.exists(rs):
         with io.open(rs, encoding="utf-8", errors="replace") as f:
             order = [m.group(1).strip() for m in (LIST_ITEM.match(ln) for ln in f) if m][:20]
+    order_en = []
+    rs_en = os.path.join(docs, "okuma-sirasi.en.md")
+    if os.path.exists(rs_en):
+        with io.open(rs_en, encoding="utf-8", errors="replace") as f:
+            order_en = [m.group(1).strip() for m in (LIST_ITEM.match(ln) for ln in f) if m][:20]
+
+    def head(path, name):
+        with io.open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), name[:-3])
+        para = next((b.strip() for b in text.split("\n\n") if b.strip() and not b.lstrip().startswith(("#", ">", "|", "```"))), "")
+        return title, para[:400]
+
     md = os.path.join(docs, "moduller")
     for name in sorted(os.listdir(md)) if os.path.isdir(md) else []:
-        if name.endswith(".md"):
-            with io.open(os.path.join(md, name), encoding="utf-8", errors="replace") as f:
-                text = f.read()
-            title = next((ln[2:].strip() for ln in text.splitlines() if ln.startswith("# ")), name[:-3])
-            para = next((b.strip() for b in text.split("\n\n") if b.strip() and not b.lstrip().startswith(("#", ">", "|", "```"))), "")
-            found.append({"f": "moduller/" + name, "title": title, "para": para[:400]})
+        if name.endswith(".md") and not name.endswith(".en.md"):
+            title, para = head(os.path.join(md, name), name)
+            doc = {"f": "moduller/" + name, "title": title, "para": para}
+            twin = name[:-3] + ".en.md"                                # an English twin, when the notes have one
+            if os.path.exists(os.path.join(md, twin)):
+                doc["title_en"], doc["para_en"] = head(os.path.join(md, twin), twin)
+                doc["f_en"] = "moduller/" + twin
+            found.append(doc)
     cov = None
     kp = os.path.join(docs, "kapsam.json")
     if os.path.exists(kp):
@@ -179,7 +194,7 @@ def documents(docs: str | None) -> dict:
             k = json.load(f)
         cov = {"share": k.get("share"), "modules": {m: {"state": v["state"], "read": v["read"], "lines": v["lines"]}
                                                    for m, v in k.get("modules", {}).items()}}
-    return {"read": bool(found or order or cov), "order": order, "docs": found, "cov": cov}
+    return {"read": bool(found or order or cov), "order": order, "order_en": order_en, "docs": found, "cov": cov}
 
 
 def data_of(y: dict, r: dict | None, name: str | None = None, measured: str | None = None, docs: str | None = None) -> dict:
@@ -313,7 +328,7 @@ def self_test() -> int:
           and any(x["files"] and x["files"][0]["marks"][0][2] == "Kayit" for x in ro)
           and len({x["m"] for x in ro}) == len(ro))
     with tempfile.TemporaryDirectory() as dd:
-        check("belge yok: okunmadi; olcum klasoru belgesiz", documents(dd) == {"read": False, "order": [], "docs": [], "cov": None}
+        check("belge yok: okunmadi; olcum klasoru belgesiz", documents(dd) == {"read": False, "order": [], "order_en": [], "docs": [], "cov": None}
               and documents(None) == {"read": False})
         os.makedirs(os.path.join(dd, "moduller"))
         with io.open(os.path.join(dd, "okuma-sirasi.md"), "w", encoding="utf-8") as f:
