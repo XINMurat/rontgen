@@ -53,6 +53,12 @@ bir okuma kılavuzu taslağı yazar. Rota sırasıyla her kart bir adımdır; gi
 "nasıl yapıldı" bölümleri YAPILACAK olarak bırakılır; taslak hiçbir okuyucuda sınanmadığını kendisi söyler. Taslak kılavuz değildir:
 yazar boşlukları doldurur, atıfları denetler ve sonucu bir okuyucu turunda sınar.
 
+Bağlam paketi: `python skill/rontgen/scripts/baglam_paketi.py <src-kökü> <dosya.lean> [--kinds def,structure,…] [--max N] -o PAKET.md`
+bir dosyanın kullandığı ve projede başka yerde bildirilen adları toplar: her biri için yer (yol:satır), tür, belge yorumu ve `:=` ya da
+`where`'e kadar imza; ispat gövdesi yok. Eşleme yalnız ada göre yapılır (Lean ile çözümlenmez); birden çok bildirime uyan kısa adlar
+"belirsiz" diye adaylarıyla listelenir, kök dışındaki adlar (ör. Mathlib) çözülmez. Bir okuyucuya ya da çevirmene dosyanın yanında
+verilir: dosya dışında tanımlı nesneler tahminle kurulmasın diye. Paket kaynaktan alıntı içerir; lisansı izin vermiyorsa yayımlanmaz.
+
 Tekrar deneyinde önceki makale, girdiler, sorular ve dış karşılaştırma tabanı sabitlenir. Yeni açıklama önce üretilir, ardından yeni makale yazılır. Ek kaynak okuması, yazarın öğrendikleri ve skill değişimi ayrıştırılamıyorsa nedensel fayda iddiası yapılmaz. Bağımsız okuyucu yoksa anlama olasılığı veya başarı yüzdesi raporlanmaz.
 
 ### Kalan açıklama boşluklarını kapatma
