@@ -187,6 +187,17 @@ def documents(docs: str | None) -> dict:
                 doc["title_en"], doc["para_en"] = head(os.path.join(md, twin), twin)
                 doc["f_en"] = "moduller/" + twin
             found.append(doc)
+    # okuma-en.json, when present: {"order": [...], "docs": {"moduller/x.md": [title, first paragraph]}} --
+    # English for the card without translating whole notes.
+    ep = os.path.join(docs, "okuma-en.json")
+    if os.path.exists(ep):
+        with io.open(ep, encoding="utf-8") as f:
+            en = json.load(f)
+        order_en = order_en or en.get("order", [])
+        for doc in found:
+            if "title_en" not in doc and doc["f"] in en.get("docs", {}):
+                doc["title_en"], doc["para_en"] = en["docs"][doc["f"]]
+                doc["f_en"] = doc["f"]
     cov = None
     kp = os.path.join(docs, "kapsam.json")
     if os.path.exists(kp):
