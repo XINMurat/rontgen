@@ -91,6 +91,11 @@ def bi(x):
     return '<span class="transition-tr">'+escape(x['tr'])+'</span><span class="transition-en">'+escape(x['en'])+'</span>'
 
 
+def one_or_bi(x):
+    """A card field is one string (formulas and names, the same in both languages) or {'tr':..., 'en':...}."""
+    return bi(x) if isinstance(x, dict) else escape(x)
+
+
 def transition_data(docs):
     p=Path(docs)/'lean-export/gecisler.json'
     if not p.exists():return None
@@ -177,8 +182,8 @@ def transition_panel(docs, lang):
             '<p class="t-reason">'+bi(c['reason'])+'</p>',
             '<p><b>'+bi({'tr':'Açık kalan: ','en':'Still open: '})+'</b>'+bi(c['open'])+'</p>',
             '<details class="t-more"><summary>'+bi({'tr':'Teknik girdi, sonuç ve kaynak','en':'Technical input, result and source'})+'</summary><dl>',
-            '<dt>'+bi({'tr':'Girdi (teknik özet)','en':'Input (technical summary)'})+'</dt><dd>'+escape(c['inputs'])+'</dd>',
-            '<dt>'+bi({'tr':'Sonuç','en':'Result'})+'</dt><dd>'+escape(c['result'])+'</dd></dl>',
+            '<dt>'+bi({'tr':'Girdi (teknik özet)','en':'Input (technical summary)'})+'</dt><dd>'+one_or_bi(c['inputs'])+'</dd>',
+            '<dt>'+bi({'tr':'Sonuç','en':'Result'})+'</dt><dd>'+one_or_bi(c['result'])+'</dd></dl>',
             '<p>'+a('../lean/'+path,escape(path)+':'+str(src['line']))+'</p>',
             '<p>SHA-256: <code>'+escape(src['sha256'])+'</code> · '+escape(c['evidence'])+' · '+escape(c['review'])+'</p></details>']
         if cid in route:

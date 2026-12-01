@@ -63,11 +63,16 @@ function docs() {
   const box = document.getElementById("docs"), R = D.reading || {}, sub = document.getElementById("docs-sub");
   if (!R.read) { sub.textContent = t("docs_none"); box.replaceChildren(); return; }
   sub.textContent = R.cov && R.cov.share != null ? t("docs_share") + " " + pct(R.cov.share) + "%" : "";
-  const parts = [];
-  if (R.order.length) { const h = document.createElement("p"); h.textContent = t("docs_order"); const ol = document.createElement("ol"); ol.className = "order";
-    R.order.forEach((o) => { const li = document.createElement("li"); li.textContent = o; ol.append(li); }); parts.push(h, ol); }
-  R.docs.forEach((x) => { const d = document.createElement("div"); d.className = "doc"; const b = document.createElement("b"); b.textContent = x.title;
-    const f = document.createElement("span"); f.className = "chip"; f.textContent = x.f; const p = document.createElement("p"); p.className = "muted"; p.textContent = x.para;
+  const parts = [], en = L === "en", order = en && R.order_en && R.order_en.length ? R.order_en : R.order;
+  // English view: a document's .en.md twin is used when it exists; otherwise the text is shown as written, and said so.
+  if (en && ((R.order.length && order === R.order) || R.docs.some((x) => !x.title_en))) {
+    const n = document.createElement("p"); n.className = "muted"; n.textContent = t("docs_orig"); parts.push(n); }
+  if (order.length) { const h = document.createElement("p"); h.textContent = t("docs_order"); const ol = document.createElement("ol"); ol.className = "order";
+    if (order === R.order) ol.lang = R.lang || "tr";
+    order.forEach((o) => { const li = document.createElement("li"); li.textContent = o; ol.append(li); }); parts.push(h, ol); }
+  R.docs.forEach((x) => { const own = en && x.title_en; const d = document.createElement("div"); d.className = "doc"; const b = document.createElement("b"); b.textContent = own ? x.title_en : x.title;
+    const f = document.createElement("span"); f.className = "chip"; f.textContent = own ? x.f_en : x.f; const p = document.createElement("p"); p.className = "muted"; p.textContent = own ? x.para_en : x.para;
+    if (!own) d.lang = R.lang || "tr";
     d.append(b, f, p); parts.push(d); });
   box.replaceChildren(...parts);
 }

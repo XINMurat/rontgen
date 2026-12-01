@@ -73,6 +73,7 @@
   "docs_none": "Bu ölçümün yanında okuma yarısının belgeleri yok: kod ölçüldü ama okunmadı.",
   "docs_order": "Belgelerin önerdiği okuma sırası:",
   "docs_share": "Belgelerin dayandığı kod payı:",
+  "docs_orig": "",
   "show_all": "Zayıf bağları da göster (şema kalabalıklaşır)"
  },
  "en": {
@@ -149,6 +150,7 @@
   "docs_none": "No reading-half documents sit beside this measurement: the code was measured, not read.",
   "docs_order": "Reading order the documents give:",
   "docs_share": "Share of the code the documents rest on:",
+  "docs_orig": "These documents have no English version; titles, first paragraphs and the reading order are shown in the language they were written in.",
   "show_all": "Show weak links too (the diagram gets crowded)"
  }
 }
