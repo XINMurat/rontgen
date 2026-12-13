@@ -56,7 +56,7 @@ from ortak import uzun_yol, EXTRA, cycles, entry_match, entry_order, excluded_li
 import dil  # noqa: E402
 from sonda import kor_noktalar, load_probes, probe_ends
 import c_dili
-import go_dili, jvm_dili, lean_dili, orm_dili, ozel_dil  # noqa: E401,E402
+import betik_dili, go_dili, jvm_dili, lean_dili, orm_dili, ozel_dil  # noqa: E401,E402
 import rust_dili
 from yapi_rapor import render  # noqa: E402
 
@@ -88,8 +88,6 @@ ROUTES = [re.compile(r"\.Map(Get|Post|Put|Delete|Patch)\(\s*\"([^\"]+)\""),
 MAINS = [re.compile(r"if\s+__name__\s*==\s*[\"']__main__[\"']"), re.compile(r"static\s+(?:async\s+)?\w+\s+Main\s*\("),
          re.compile(r"WebApplication\.CreateBuilder"), re.compile(r"createRoot\(|ReactDOM\.render\("),
          re.compile(r"^func\s+main\s*\(", re.M)]
-PY_IMPORT = re.compile(r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))", re.M)
-WEB_IMPORT = re.compile(r"""(?:from|import)\s+['"](\.{1,2}/[^'"]+)['"]""")
 PROJECT_REF = re.compile(r"<ProjectReference\s+Include=\"([^\"]+)\"", re.I)
 WORD = re.compile(r"[A-Za-z_]\w+"); NOCOMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)  # [H]: a name in a comment is no use
 MIN_NAME = 5
@@ -139,14 +137,6 @@ def line_of(text: str, pos: int) -> int:
     return text.count("\n", 0, pos) + 1
 
 
-def resolve_web(src: str, target: str, known):
-    base = os.path.normpath(os.path.join(os.path.dirname(src), target)).replace("\\", "/")
-    for tail in ("", ".ts", ".tsx", ".js", ".jsx", ".vue", ".mjs", "/index.ts", "/index.tsx", "/index.js"):
-        if base + tail in known:
-            return base + tail
-    return None
-
-
 def outline_of(fam: str, text: str, routes):
     marks = c_dili.outline(text, line_of) if fam == "c" else rust_dili.outline(text, line_of) if fam == "rs" \
         else lean_dili.outline(text, line_of) if fam == "lean" else []
@@ -183,13 +173,6 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
     files = {p: (family_of(p, cfg), t) for p, t in texts.items() if family_of(p, cfg)}
     known = set(files)
     specs = ozel_dil.specs(cfg)
-    py_index = defaultdict(list)
-    for p, (fam, _) in files.items():
-        if fam == "py":
-            parts = p[:-3].split("/")
-            for i in range(len(parts)):
-                py_index[".".join(parts[i:])].append(p)
-
     declared = defaultdict(set)
     for p, (fam, text) in files.items():
         if fam in DECL:
@@ -211,16 +194,6 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
 
     hard, soft, routes, mains, outlines = set(), set(), defaultdict(list), [], {}
     for p, (fam, text) in files.items():
-        if fam == "py":
-            for a, b in PY_IMPORT.findall(text):
-                hit = py_index.get(a or b, [])
-                if len(hit) == 1 and hit[0] != p:
-                    hard.add((p, hit[0]))
-        elif fam == "web":
-            for target in WEB_IMPORT.findall(text):
-                hit = resolve_web(p, target, known)
-                if hit and hit != p:
-                    hard.add((p, hit))
         if fam not in ("sql", EXTRA):   # an extra source is counted, never parsed
             for w in set(WORD.findall(NOCOMMENT.sub(" ", text) if fam in ("cs", "java", "go", "web", "c") else text)):  # no Rust DECL
                 o = owner.get((fam, w))
@@ -261,6 +234,17 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
         return out
 
     lang = {}                                   # Rust mod/use, Go import: resolved through the manifest, never by name
+    pf = {p: t for p, (f, t) in files.items() if f == "py"}
+    if pf:                                      # Python and JS / TS: every import lands in a counted bucket (betik_dili)
+        e, cnt, roots = betik_dili.py_edges(pf, known); hard |= e
+        lang["py"] = {"files": len(pf), "crates": roots, "uses": cnt, "file_edges": len(e)}
+    wf = {p: t for p, (f, t) in files.items() if f == "web"}
+    if wf:
+        web_manifests = {}
+        for pattern in ("**/tsconfig*.json", "**/jsconfig.json", "**/package.json"):
+            web_manifests.update(read_all(pattern))
+        e, cnt, roots = betik_dili.web_edges(wf, known, web_manifests); hard |= e
+        lang["web"] = {"files": len(wf), "crates": roots, "uses": cnt, "file_edges": len(e)}
     for fam, mod, manifest in (("rs", rust_dili, "**/Cargo.toml"), ("go", go_dili, "**/go.mod"), ("java", jvm_dili, "**/pom.xml"),
                               ("lean", lean_dili, "**/lakefile.*")):
         lf = {p: t for p, (f, t) in files.items() if f == fam}
@@ -338,7 +322,7 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
         "cycles": cyc_k, "cycle_candidates": cyc_h,
         "blind_spots": kor_noktalar({p: t for p, (f, t) in files.items() if f not in ("sql", EXTRA) and not is_test(p)}),
         "probes": probe_notes, "c": c_note, "rust": lang.get("rs"), "go": lang.get("go"), "java": lang.get("java"),
-        "lean": lang.get("lean"), "ozel": lang.get("ozel"),
+        "lean": lang.get("lean"), "ozel": lang.get("ozel"), "python": lang.get("py"), "web": lang.get("web"),
         "most_used_files": [{"path": p, "used_by": n} for p, n in ranked(file_in)[:top]],
         "entry_depth": entry_depth(hard, mains + [x["path"] for x in entry_fns],
                                    {p for p, (f, _) in files.items() if f not in ("sql", EXTRA)}),

@@ -38,8 +38,10 @@ import posixpath
 import re
 import sys
 
-MOD = re.compile(r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+(\w+)[ \t]*;", re.M)
-USE = re.compile(r"^[ \t]*(?:pub(?:\([^)]*\))?[ \t]+)?use[ \t]+([^;]+);", re.M)
+ATTR = r"(?:#\[[^\]\n]*\][ \t]*)*"            # `#[cfg(test)] mod tests;` on one line
+MOD = re.compile(r"(?:^|[{};])[ \t]*" + ATTR + r"(?:pub(?:\([^)]*\))?[ \t]+)?mod[ \t]+(\w+)[ \t]*;", re.M)
+USE = re.compile(r"(?:^|[{};])[ \t]*" + ATTR + r"(?:pub(?:\([^)]*\))?[ \t]+)?use[ \t]+([^;]+);", re.M)
+LOOSE = re.compile(r"\b(?:mod[ \t]+\w+[ \t]*|use[ \t]+[\w:{*][^;{}]*(?:\{[^;]*\})?[^;{}]*);")   # anything shaped like one
 PACKAGE = re.compile(r"^\[package\][^\[]*?^name\s*=\s*\"([^\"]+)\"", re.M | re.S)
 COMMENT_OR_STRING = re.compile(r"//[^\n]*|/\*.*?\*/|r(#*)\".*?\"\1|b?\"(?:\\.|[^\"\\])*\"", re.S)
 QUALS = r"(?:(?:const|async|unsafe|default|extern(?:[ \t]+\"[^\"]*\")?)[ \t]+)*"
@@ -178,9 +180,13 @@ class Tree:
 def edges(files: dict, known, cargo: dict):
     """files = {path: text} of .rs files -> (edges set, counts, crate names)"""
     tree = Tree(known, crates(cargo))
-    out, counts, missed = set(), {"K": 0, "dis": 0, "cozulemeyen": 0}, []
+    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], []
     for p, text in files.items():
         t = COMMENT_OR_STRING.sub(" ", text)
+        read = {m.end() for rx in (MOD, USE) for m in rx.finditer(t)}
+        for m in LOOSE.finditer(t):
+            if m.end() not in read:                 # shaped like `mod x;` / `use y;`, read by neither pattern
+                counts["taninmayan"] += 1; unread.append(f"{p}: {' '.join(m.group(0).split())[:60]}")
         for name in MOD.findall(t):
             hit = tree.module_file(f"{tree.mod_dir(p)}/{name}")
             counts["K" if hit else "cozulemeyen"] += 1
@@ -195,6 +201,7 @@ def edges(files: dict, known, cargo: dict):
                 if hit and hit != p:
                     out.add((p, hit))
     counts["ornek"] = sorted(missed)[:10]     # which ones: a count alone cannot be checked
+    counts["taninmayan_ornek"] = sorted(unread)[:10]
     return out, counts, sorted(tree.crate_dirs)
 
 
@@ -240,6 +247,10 @@ def self_test() -> int:
           ("src/depo/kume.rs", "src/lib.rs") not in e and n["cozulemeyen"] == 2)
     check("bag: cozulemeyenler dosyasiyla listelenir", len(n["ornek"]) == 2 and all(": mod " in x or ": use " in x for x in n["ornek"])
           and any("yok" in x for x in n["ornek"]) and any("kayip" in x for x in n["ornek"]))
+    t = "#[cfg(test)] mod tests;\nmod a { use crate::q; }\npub(in crate::a) mod q;\n"
+    _, c2, _ = edges({"src/lib.rs": t}, {"src/lib.rs", "src/tests.rs", "src/q.rs"}, {"Cargo.toml": '[package]\nname = "k"\n'})
+    check("oznitelikli mod, tek satirda ic use okunur; okunmayan sayilir", c2["K"] == 3 and c2["taninmayan"] == 0
+          and [m.group(0) for m in LOOSE.finditer("x; use = 1;")] == [])
     print(f"\n{sum(ok)}/{len(ok)} gecti")
     return 0 if all(ok) else 1
 

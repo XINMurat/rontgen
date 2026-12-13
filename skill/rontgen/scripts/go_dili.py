@@ -23,9 +23,10 @@ import sys
 
 MODULE = re.compile(r"^\s*module\s+(\S+)", re.M)
 REPLACE = re.compile(r"^\s*(?:replace\s+)?(\S+)(?:\s+\S+)?\s*=>\s*(\.{1,2}/\S*)", re.M)
-IMPORT_ONE = re.compile(r'^\s*import\s+(?:[\w.]+\s+)?"([^"]+)"', re.M)
+IMPORT_ONE = re.compile(r'^\s*import\s+(?:[\w.]+\s+)?["`]([^"`\n]+)["`]', re.M)
 IMPORT_BLOCK = re.compile(r"^\s*import\s*\(([^)]*)\)", re.M | re.S)
-IN_BLOCK = re.compile(r'^\s*(?:[\w.]+\s+)?"([^"]+)"', re.M)
+IN_BLOCK = re.compile(r'(?:^|;)\s*(?:[\w.]+\s+)?["`]([^"`\n]+)["`]', re.M)
+IMPORT_LINE = re.compile(r"^[ \t]*import\b[^\n]*", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 
 
@@ -50,6 +51,14 @@ def imports(text: str) -> list:
     return out
 
 
+def unread_imports(text: str) -> list:
+    """`import` lines that neither the single nor the block form read."""
+    t = COMMENT.sub(" ", text)
+    read = {m.start() for rx in (IMPORT_ONE, IMPORT_BLOCK) for m in rx.finditer(t)}
+    return [m.group(0).strip()[:60] for m in IMPORT_LINE.finditer(t)
+            if not any(m.start() <= r <= m.end() or r <= m.start() < r + 1 for r in read)]
+
+
 def edges(files: dict, known, gomods: dict):
     """files = {path: text} of .go files -> (edges set, counts, module paths)."""
     mods = modules(gomods)
@@ -57,8 +66,10 @@ def edges(files: dict, known, gomods: dict):
     for p in known:
         if p.endswith(".go"):
             by_dir.setdefault(posixpath.dirname(p) or ".", []).append(p)
-    out, counts, missed = set(), {"K": 0, "dis": 0, "cozulemeyen": 0}, []
+    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], []
     for p, text in files.items():
+        for line in unread_imports(text):
+            counts["taninmayan"] += 1; unread.append(f"{p}: {line}")
         for imp in imports(text):
             best = max((m for m in mods if imp == m or imp.startswith(m + "/")), key=len, default=None)
             if best is None:
@@ -75,6 +86,7 @@ def edges(files: dict, known, gomods: dict):
                 counts["cozulemeyen"] += 1
                 missed.append(f"{p}: {imp}")
     counts["ornek"] = sorted(missed)[:10]
+    counts["taninmayan_ornek"] = sorted(unread)[:10]
     return out, counts, sorted(mods)
 
 
@@ -100,6 +112,9 @@ def self_test() -> int:
                 ("main.go", "tools/gen/g.go")} and c["K"] == 3 and c["dis"] == 1)
     check("depoda olmayan ic paket cozulemeyen olarak sayilir, ornegi yazilir",
           c["cozulemeyen"] == 1 and c["ornek"] == ["main.go: github.com/x/app/yok"])
+    g = 'package a\nimport _ "m/x"\nimport (\n"m/u"; "m/t"\n)\nimport `m/raw`\nimport foo\n'
+    check("ham dizgi, noktali virgul okunur; okunmayan import satiri sayilir",
+          imports(g) == ["m/x", "m/raw", "m/u", "m/t"] and unread_imports(g) == ["import foo"])
     print(f"\n{sum(ok)}/{len(ok)} gecti")
     return 0 if all(ok) else 1
 

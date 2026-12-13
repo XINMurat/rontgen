@@ -66,7 +66,7 @@ SOURCE = {
     ".razor": "Razor", ".mjs": "JavaScript", ".lean": "Lean",
 }
 FAMILY = {".cs": "cs", ".py": "py", ".ts": "web", ".tsx": "web", ".js": "web", ".jsx": "web", ".vue": "web",
-          ".mjs": "web", ".java": "java", ".kt": "java", ".go": "go", ".rs": "rs", ".sql": "sql",
+          ".mjs": "web", ".cjs": "web", ".mts": "web", ".cts": "web", ".java": "java", ".kt": "java", ".go": "go", ".rs": "rs", ".sql": "sql",
           ".c": "c", ".h": "c", ".cpp": "c", ".hpp": "c", ".lean": "lean"}
 NOT_SOURCE = {".md", ".txt", ".json", ".yaml", ".yml", ".xml", ".csv", ".lock", ".svg", ".png", ".jpg",
               ".jpeg", ".gif", ".ico", ".pdf", ".docx", ".xlsx", ".xls", ".zip", ".toml", ".ini", ".cfg",

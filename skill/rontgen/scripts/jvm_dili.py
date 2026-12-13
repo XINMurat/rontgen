@@ -21,6 +21,7 @@ import sys
 
 IMPORT = re.compile(r"^\s*import\s+(?:static\s+)?([\w.]+)(\.\*)?\s*;?\s*(?:as\s+\w+)?\s*$", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+IMPORT_LINE = re.compile(r"^[ \t]*import\b[^\n]*", re.M)
 EXT = (".java", ".kt", ".kts")
 
 
@@ -34,9 +35,14 @@ def edges(files: dict, known, _manifests=None):
             for i in range(len(parts)):
                 by_suffix.setdefault("/".join(parts[i:]), []).append(p)
             by_dir.setdefault(posixpath.dirname(p), []).append(p)
-    out, counts, missed, roots = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "belirsiz": 0}, [], set()
+    out, counts, missed, roots, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "belirsiz": 0, "taninmayan": 0}, [], set(), []
     for p, text in files.items():
-        for name, star in IMPORT.findall(COMMENT.sub(" ", text)):
+        t = COMMENT.sub(" ", text).replace("`", "").replace(";", ";\n")     # Kotlin `in`, two imports on a line
+        read = {m.start() for m in IMPORT.finditer(t)}
+        for m in IMPORT_LINE.finditer(t):
+            if not any(m.start() <= r <= m.end() for r in read):
+                counts["taninmayan"] += 1; unread.append(f"{p}: {m.group(0).strip()[:60]}")
+        for name, star in IMPORT.findall(t):
             path = name.replace(".", "/")
             if star:
                 dirs = [d for d in by_dir if d == path or d.endswith("/" + path)]
@@ -57,6 +63,7 @@ def edges(files: dict, known, _manifests=None):
                 counts["cozulemeyen"] += 1
                 missed.append(f"{p}: {name}")
     counts["ornek"] = sorted(missed)[:10]
+    counts["taninmayan_ornek"] = sorted(unread)[:10]
     return out, counts, sorted(roots)
 
 
@@ -79,6 +86,10 @@ def self_test() -> int:
     check("iki dosyaya uyan import belirsiz, cizilmez; java.* dis; yorum sayilmaz",
           c["belirsiz"] == 1 and c["dis"] == 1 and c["cozulemeyen"] == 1 and c["ornek"] == [f"{a}: acme.gone.X"])
     check("kaynak koku cikarilir", "app/src/main/java" in roots and "core/src/main/kotlin" in roots)
+    k = {"a/K.kt", "a/b/in/C.kt", "a/b/D.kt"}
+    e2, c2, _ = edges({"a/K.kt": "import a.b.`in`.C\nimport a.b.D;import a.b.D\nimport a.b.{X, Y}\n"}, k)
+    check("Kotlin ters tirnak, bir satirda iki import okunur; okunmayan sayilir",
+          c2["K"] == 3 and c2["taninmayan"] == 1 and c2["taninmayan_ornek"] == ["a/K.kt: import a.b.{X, Y}"])
     print(f"\n{sum(ok)}/{len(ok)} gecti")
     return 0 if all(ok) else 1
 
