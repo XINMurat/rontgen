@@ -35,10 +35,11 @@ def edges(files: dict, known, _manifests=None):
             for i in range(len(parts)):
                 by_suffix.setdefault("/".join(parts[i:]), []).append(p)
             by_dir.setdefault(posixpath.dirname(p), []).append(p)
-    out, counts, missed, roots, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "belirsiz": 0, "taninmayan": 0}, [], set(), []
+    out, counts, missed, roots, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "belirsiz": 0, "taninmayan": 0, "satir": 0}, [], set(), []
     for p, text in files.items():
         t = COMMENT.sub(" ", text).replace("`", "").replace(";", ";\n")     # Kotlin `in`, two imports on a line
         read = {m.start() for m in IMPORT.finditer(t)}
+        counts["satir"] += len(read)
         for m in IMPORT_LINE.finditer(t):
             if not any(m.start() <= r <= m.end() for r in read):
                 counts["taninmayan"] += 1; unread.append(f"{p}: {m.group(0).strip()[:60]}")

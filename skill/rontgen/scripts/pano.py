@@ -221,8 +221,16 @@ def data_of(y: dict, r: dict | None, name: str | None = None, measured: str | No
     mtop = [m for m, _ in weight.most_common(TOP_MATRIX)]
     matrix = {"mods": mtop, "cells": [{"a": e["from"], "b": e["to"], "n": e["files"]} for e in hard
                                       if e["from"] in mtop and e["to"] in mtop]}
-    langs = {k: {"files": v["files"], "K": v["uses"]["K"], "dis": v["uses"]["dis"], "miss": v["uses"]["cozulemeyen"]}
-             for k, v in ((k, y.get(k)) for k in ("rust", "go", "java", "lean", "ozel")) if v}
+    langs = {k: {"files": v["files"], "K": v["uses"]["K"], "dis": v["uses"]["dis"], "miss": v["uses"]["cozulemeyen"],
+                 "unread": v["uses"].get("taninmayan")}
+             for k, v in ((k, y.get(k)) for k in ("rust", "go", "java", "lean", "csharp", "python", "web", "ozel")) if v}
+    cn, cp = y.get("cones"), y.get("copies")
+    cones = cn and {"roots": cn["roots"], "top": cn["top"], "union_files": cn["union_files"], "total_files": cn["total_files"],
+                    "total_lines": cn["total_lines"], "lone": cn["lone"], "chain": len(cn["longest_chain"]),
+                    "named": [{"root": n["root"], "outside": n["outside"]} for n in cn["named"] if not n.get("missing")]}
+    copies = cp and {"multi": cp["multi"], "same": cp["same"], "differ": cp["differ"], "apart": cp.get("apart", 0),
+                     "rows": [{"name": x["name"], "files": x["files"], "same": s} for s, key in ((True, "same_top"), (False, "differ_top"))
+                              for x in cp[key][:10]]}
     trust = ((y.get("lean") or {}).get("uses") or {}).get("guven")
     hot = None if not r or r.get("hotspots") is None else [
         {"p": h["path"], "c": h.get("commits"), "l": h.get("lines"), "ch": h.get("changed"), "pp": h.get("people")} for h in r["hotspots"][:15]]
@@ -235,6 +243,7 @@ def data_of(y: dict, r: dict | None, name: str | None = None, measured: str | No
         "block": block, "matrix": matrix,
         "used": [{"p": x["path"], "n": x["used_by"]} for x in y.get("most_used_files", [])[:15]],
         "depth": y.get("entry_depth"), "order": reading_order(y), "reading": documents(docs),
+        "check": y.get("import_check"), "cones": cones, "copies": copies,
         "langs": langs, "trust": {k: v["say"] for k, v in trust.items()} if trust is not None else None,
         "hot": hot,
     }

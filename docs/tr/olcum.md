@@ -1,4 +1,4 @@
-> Kaynak: skill/rontgen/references/olcum.md · sha256:7093d62ef887 — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
+> Kaynak: skill/rontgen/references/olcum.md · sha256:bf4141d1b3ec — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
 
 # Ölçme — adım 1 ve 2'nin ayrıntıları
 
@@ -55,3 +55,25 @@ dosyasına ulaştığında `[K]`'dır; Rust hiç `[H]` ad kenarı almaz — ger�
 depoda denetlenen her durumda yanlıştılar. Yalnız `[K]` kenarlar döngü
 oluşturur; bir `[H]` döngü bir **aday**dır ve bir okuyucu doğrulayana kadar
 öyle anılır.
+
+## Importlar: her dil, sayılarak
+
+Her dilin kendi okuyucusu vardır (Python, JS / TS, C#, Rust, Go, Java /
+Kotlin, Lean, C / C++) ve her import yazdırılan tek bir sınıfa düşer: çözülen
+(`[K]`), depo dışı, belirsiz, çözülemeyen, **okunmayan**. C#'ta `using` bir
+dosya göstermez: kenar için burada bildirilmiş bir ad alanı, onun kullanılan
+bir tipi, erişimde tam bir bildiren dosya ve ona giden bir
+`<ProjectReference>` yolu gerekir.
+
+- **Import çapraz sayımı.** Bir biçimi tanımayan okuyucu onu sessizce atlar
+  (bir Lean sürümü: 738 bağdan 443'ü). Kaba ikinci bir kalıp import'a
+  benzeyen satırları sayar; belirgin açık raporun başında uyarıdır ve okuyucu
+  düzeltilene kadar o dilin şemasına güvenilmez.
+- **Bağımlılık konileri.** Her kök dosyanın `[K]` importlarla ulaştığı
+  dosyalar, birleşim, yalnız dosyalar, en uzun zincir. `--koni DOSYA` adı
+  verilen dosyanın konisini ve dışında kalanı ekler: bir ispat sürümünde
+  teoremin dayandığı şey.
+- **Birden çok dosyada tanımlanan adlar.** Aynı metin: kopya (`[K]`). Aynı
+  nitelikli ad, farklı metin: `[H]`, okunmadan bilinmez.
+- **İki ölçüm.** `fark.py --eski A --yeni B`: değişen modüller, `[K]`
+  kenarlar, döngüler ve import sayıları. Farklı ayarlar bildirilir.

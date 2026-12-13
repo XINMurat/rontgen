@@ -101,8 +101,9 @@ def edges(files: dict, known, manifests: dict):
             if rel:
                 mod = rel[:-5].replace("/", ".")
                 index.setdefault(mod, p); local_tops.add(mod.split(".")[0])
-    out, counts, missed, trust, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], {}, []
+    out, counts, missed, trust, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0, "satir": 0}, [], {}, []
     for p, text in files.items():
+        counts["satir"] += len(IMPORT.findall(strip_comments(text)))
         for imp in imports(text):
             hit = index.get(imp)
             if hit and hit != p:

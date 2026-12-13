@@ -66,11 +66,12 @@ def edges(files: dict, known, gomods: dict):
     for p in known:
         if p.endswith(".go"):
             by_dir.setdefault(posixpath.dirname(p) or ".", []).append(p)
-    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], []
+    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0, "satir": 0}, [], []
     for p, text in files.items():
         for line in unread_imports(text):
             counts["taninmayan"] += 1; unread.append(f"{p}: {line}")
         for imp in imports(text):
+            counts["satir"] += 1
             best = max((m for m in mods if imp == m or imp.startswith(m + "/")), key=len, default=None)
             if best is None:
                 counts["dis"] += 1

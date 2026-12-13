@@ -42,7 +42,8 @@ reading was actually done.
 | Script | Produces | Says |
 |---|---|---|
 | `rontgen.py` | `rontgen.md` / `.json` | inventory, size, hotspots, knowledge spread, files that change together, commit shape, test coverage |
-| `yapi.py` | `yapi.md` / `.json` | block diagram, dependencies, cycles, **blind spots**, entry surface, stores, outline of large files |
+| `yapi.py` | `yapi.md` / `.json` | block diagram, dependencies, cycles, **blind spots**, import cross count, cones, copies, entry surface, stores, outline of large files |
+| `fark.py` | `fark.md` / `.json` | what changed between two measurements |
 | `belge.py` | `belge.md` / `.json` | code paths the project's documents name: which exist, which document names most, which modules none names |
 | `paket.py` | `paket.md` / `.json` | package manifests (Cargo, npm, .NET, Python, Go, Maven, Gradle): internal, external, feature-gated, test-only |
 | `atif.py` | check / `--capala` / `--ornek` | whether every citation still points at what was read; a blind checklist for a second reader |

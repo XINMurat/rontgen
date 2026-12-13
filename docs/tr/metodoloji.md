@@ -1,4 +1,4 @@
-> Kaynak: skill/rontgen/SKILL.md · sha256:e97de377294f — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
+> Kaynak: skill/rontgen/SKILL.md · sha256:5fde55b64a41 — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
 
 # Metodoloji — döngü
 
@@ -32,7 +32,8 @@ okuma yapıldığını ölçer.
 | Betik | Üretir | Söyler |
 |---|---|---|
 | `rontgen.py` | `rontgen.md` / `.json` | envanter, boyut, sıcak noktalar, bilginin dağılımı, birlikte değişen dosyalar, commit biçimi, test kapsamı |
-| `yapi.py` | `yapi.md` / `.json` | blok diyagram, bağımlılıklar, döngüler, **kör noktalar**, giriş yüzeyi, depolar, büyük dosyaların iskeleti |
+| `yapi.py` | `yapi.md` / `.json` | blok diyagram, bağımlılıklar, döngüler, **kör noktalar**, import çapraz sayımı, koniler, kopyalar, giriş yüzeyi, depolar, büyük dosyaların iskeleti |
+| `fark.py` | `fark.md` / `.json` | iki ölçüm arasında ne değişti |
 | `belge.py` | `belge.md` / `.json` | projenin belgelerinin andığı kod yolları: hangileri var, en çok hangisini belgeler anıyor, hangi modülleri hiçbiri anmıyor |
 | `paket.py` | `paket.md` / `.json` | paket bildirimleri (Cargo, npm, .NET, Python, Go, Maven, Gradle): iç, dış, özelliğe bağlı, yalnız test için |
 | `atif.py` | denetim / `--capala` / `--ornek` | her atfın hâlâ okunan şeyi gösterip göstermediği; ikinci okuyucu için kör bir kontrol listesi |

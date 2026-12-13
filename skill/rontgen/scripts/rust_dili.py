@@ -180,10 +180,11 @@ class Tree:
 def edges(files: dict, known, cargo: dict):
     """files = {path: text} of .rs files -> (edges set, counts, crate names)"""
     tree = Tree(known, crates(cargo))
-    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], []
+    out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0, "satir": 0}, [], []
     for p, text in files.items():
         t = COMMENT_OR_STRING.sub(" ", text)
         read = {m.end() for rx in (MOD, USE) for m in rx.finditer(t)}
+        counts["satir"] += len(read)
         for m in LOOSE.finditer(t):
             if m.end() not in read:                 # shaped like `mod x;` / `use y;`, read by neither pattern
                 counts["taninmayan"] += 1; unread.append(f"{p}: {' '.join(m.group(0).split())[:60]}")
