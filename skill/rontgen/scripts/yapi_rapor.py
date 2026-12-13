@@ -85,7 +85,9 @@ def render(r: dict, max_edges: int, sources: dict, cfg: dict) -> str:
         o += ([f"## {title} baglari", "", f"{rn['files']} dosya, {roots}: {', '.join(rn['crates']) or 'bildirim bulunamadi'}. "
               f"`[K]` cozulen: {rn['uses']['K']} (dosya bagi {rn['file_edges']}); depo disi (dis, bag yok): {rn['uses']['dis']}; "
               f"**cozulemeyen** (kor nokta): {rn['uses']['cozulemeyen']}."]
-              + ([f"Cozulemeyen ornekleri: " + "; ".join(f"`{x}`" for x in rn["uses"]["ornek"])] if rn["uses"].get("ornek") else []) + [""]
+              + ([f"Cozulemeyen ornekleri: " + "; ".join(f"`{x}`" for x in rn["uses"]["ornek"])] if rn["uses"].get("ornek") else [])
+              + ([f"**Taninmayan import satiri** (kor nokta; okunmadi, bag sayilmadi): {rn['uses']['taninmayan']}. Ornekler: "
+                  + "; ".join(f"`{x}`" for x in rn["uses"].get("taninmayan_ornek", []))] if rn["uses"].get("taninmayan") else []) + [""]
               if rn else [])
     gv = (r.get("lean") or {}).get("uses", {}).get("guven")
     if r.get("lean"):
