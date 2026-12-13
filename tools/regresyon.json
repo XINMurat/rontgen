@@ -1,0 +1,32 @@
+{
+  "kendi": {
+    "config": {},
+    "expect": [
+      ["python.uses.K", ">=", 30],
+      ["python.uses.cozulemeyen", "==", 0],
+      ["python.uses.belirsiz", "==", 0],
+      ["import_check.py.uyari", "==", false],
+      ["cycles", "==", []]
+    ]
+  },
+  "ag": [
+    {
+      "name": "openai/math abc (Lean, module system: public import)",
+      "url": "https://github.com/openai/math.git",
+      "commit": "0a7d702ba75db81ba09de7600adeefcd637588c1",
+      "sparse": ["lean/OAI/NumberTheory/ABC/", "lean/OAI/NumberTheory/ABC.lean", "lean/lakefile.lean", "lean/lean-toolchain"],
+      "dir": "lean",
+      "config": {"module_depth": 5},
+      "cones": ["OAI/NumberTheory/ABC/Main.lean", "OAI/NumberTheory/ABC/Effective/Main.lean"],
+      "expect": [
+        ["lean.files", "==", 333],
+        ["lean.uses.K", "==", 738],
+        ["lean.uses.cozulemeyen", "==", 133],
+        ["lean.uses.taninmayan", "==", 0],
+        ["import_check.lean.uyari", "==", false],
+        ["cones.named.0.files", "==", 239],
+        ["cones.named.1.files", "==", 289]
+      ]
+    }
+  ]
+}

@@ -62,3 +62,24 @@ as blind spots, not drawn. A Rust `mod x;` or `use crate::…` / `use
 Rust gets no `[H]` name edges at all — on a real repository they were wrong
 in every case checked. Only `[K]` edges make a cycle; an `[H]` cycle is a **candidate** and
 is called one until a reader confirms it.
+
+### Imports: every language, counted
+
+Each language has its own reader (Python, JS / TS, C#, Rust, Go, Java /
+Kotlin, Lean, C / C++), and every import lands in one printed bucket:
+resolved (`[K]`), outside the repository, ambiguous, unresolved, **not read**.
+A C# `using` names no file: the edge needs a namespace declared here, a type
+of it in use, exactly one declaring file in reach, and a `<ProjectReference>`
+path to it.
+
+- **Import cross count.** A reader that does not know a form drops it
+  silently (one Lean release: 443 of 738 links). A crude second pattern
+  counts import-shaped lines; a clear gap is a warning at the top of the
+  report, and that language's diagram is not trusted until the reader is fixed.
+- **Dependency cones.** What each root file reaches along `[K]` imports, the
+  union, lone files, the longest chain. `--koni FILE` adds a named file's
+  cone and what lies outside it: on a proof release, what the theorem rests on.
+- **Names defined in several files.** Same text: a copy (`[K]`). Same
+  qualified name, different text: `[H]`, unknown without reading.
+- **Two measurements.** `fark.py --eski A --yeni B`: modules, `[K]` edges,
+  cycles and import counts that changed. Different settings are reported.

@@ -33,6 +33,7 @@ def gates(root):
           ("dil esligi", [PY, "tools/check_lang_parity.py"]),
           ("TR tazeligi", [PY, "tools/check_tr_fresh.py"]),
           ("satir ve dosya butcesi", [PY, "tools/ci.py", "--budget"]),
+          ("regresyon", [PY, "tools/regresyon.py"]),      # real code, not fixtures: this repository; --ag adds pinned ones
           ("sizinti ozet", [PY, "tools/leak_hash.py"])]   # salted digests: the CI secret is a salt, never the terms
     terms = os.environ.get("RONTGEN_FORBIDDEN_TERMS") or (".forbidden-terms" if os.path.exists(os.path.join(root, ".forbidden-terms")) else None)
     if terms:
@@ -72,6 +73,7 @@ def can_fail():
         "ortak araclar": ("tools/rule_hits.py", "\n", "\n# kopya bozuldu\n"),
         "EN sayfa esligi": ("docs/en/methodology.md", "\n", "\nelle eklenmis satir\n"),
         "dil esligi": ("docs/_config.yml", '/tr/kanit" }', '/tr/kanit-yok" }'),
+        "regresyon": ("tools/regresyon.json", '["python.uses.K", ">=", 30]', '["python.uses.K", ">=", 30000]'),
         "TR tazeligi": ("skill/rontgen/references/okuma.md", "\n", "\nkaynak degisti, ceviri eskidi\n"),
     }
     if os.path.exists(os.path.join(ROOT, ".forbidden-terms")):

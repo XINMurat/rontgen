@@ -14,6 +14,10 @@ const GENERIC = new Set(["src", "lib", "test", "tests", "internal", "pkg", "app"
 const last = (m) => { const p = m.split("/").filter(Boolean); if (!p.length) return m; const z = p[p.length - 1];
   return GENERIC.has(z.toLowerCase()) && p.length > 1 ? p[p.length - 2] + "/" + z : z; };
 let sel = "";
+const clip = (s, n) => (s.length > n ? "…" + s.slice(1 - n) : s);   // a long path keeps its end: the file name is what tells two apart
+// Two files called Bounds.lean, two modules called Rational: a label is the last segment, or the last two when that repeats.
+const labels = (paths) => { const n = {}; paths.forEach((p) => { n[last(p)] = (n[last(p)] || 0) + 1; });
+  return new Map(paths.map((p) => { const q = p.split("/").filter(Boolean); return [p, n[last(p)] > 1 && q.length > 1 ? q.slice(-2).join("/") : last(p)]; })); };
 const tipOf = (box) => { let tp = box.querySelector(".tip"); if (!tp) { tp = document.createElement("div"); tp.className = "tip"; tp.hidden = true; box.append(tp); } return tp; };
 const tip = (box, ev, lines) => { const tp = tipOf(box); tp.replaceChildren(...lines.map((s, i) => { const n = document.createElement(i ? "span" : "b"); n.textContent = s; if (i) n.style.display = "block"; return n; }));
   tp.hidden = false; const r = box.getBoundingClientRect(); tp.style.left = Math.min(ev.clientX - r.left + box.scrollLeft + 12, box.scrollWidth - tp.offsetWidth - 4) + "px"; tp.style.top = (ev.clientY - r.top + 12) + "px"; };
@@ -157,9 +161,9 @@ function matrix() {
   const box = document.getElementById("matrix"), M = D.matrix;
   if (!M.cells.length) { box.textContent = t("empty"); return; }
   const n = M.mods.length, ml = 170, mt = 130, cell = Math.max(20, Math.min(44, (Math.max(box.clientWidth, 320) - ml - 12) / n)), W = ml + cell * n + 12, H = mt + cell * n + 8;
-  const s = svgIn(box, W, H, t("matrix")), ix = new Map(M.mods.map((m, i) => [m, i])), mx = Math.max(2, ...M.cells.map((c) => c.n));
-  M.mods.forEach((m, i) => { const a = el("text", { x: ml - 6, y: mt + i * cell + cell / 2 + 4, "text-anchor": "end" }, s); a.textContent = last(m).slice(0, 22);
-    const b = el("text", { transform: `translate(${ml + i * cell + cell / 2 + 4},${mt - 6}) rotate(-50)` }, s); b.textContent = last(m).slice(0, 22);
+  const s = svgIn(box, W, H, t("matrix")), ix = new Map(M.mods.map((m, i) => [m, i])), mx = Math.max(2, ...M.cells.map((c) => c.n)), lb = labels(M.mods);
+  M.mods.forEach((m, i) => { const a = el("text", { x: ml - 6, y: mt + i * cell + cell / 2 + 4, "text-anchor": "end" }, s); a.textContent = clip(lb.get(m), 24);
+    const b = el("text", { transform: `translate(${ml + i * cell + cell / 2 + 4},${mt - 6}) rotate(-50)` }, s); b.textContent = clip(lb.get(m), 22);
     M.mods.forEach((_, j) => el("rect", { x: ml + j * cell + 1, y: mt + i * cell + 1, width: cell - 2, height: cell - 2, rx: 3, fill: "var(--grid)" }, s)); });
   M.cells.forEach((c) => { const r = el("rect", { x: ml + ix.get(c.b) * cell + 1, y: mt + ix.get(c.a) * cell + 1, width: cell - 2, height: cell - 2, rx: 3, fill: "var(--c0)", opacity: .15 + .85 * Math.log(c.n) / Math.log(mx) }, s);
     r.addEventListener("pointermove", (ev) => tip(box, ev, [c.a + " → " + c.b, nf(c.n) + " " + t("pairs")])); r.addEventListener("pointerleave", () => untip(box)); });
@@ -192,8 +196,8 @@ function depth() {
 function used() {
   const box = document.getElementById("used"), U = D.used; if (!U.length) { box.textContent = t("empty"); return; }
   const W = Math.max(box.clientWidth, 320), H = U.length * 28 + 8, ml = Math.min(W * .5, 260), mx = Math.max(...U.map((u) => u.n));
-  const s = svgIn(box, W, H, t("used"));
-  U.forEach((u, i) => { const y = 4 + i * 28; const a = el("text", { x: ml - 8, y: y + 15, "text-anchor": "end" }, s); a.textContent = last(u.p).slice(0, 34);
+  const s = svgIn(box, W, H, t("used")), lb = labels(U.map((u) => u.p));
+  U.forEach((u, i) => { const y = 4 + i * 28; const a = el("text", { x: ml - 8, y: y + 15, "text-anchor": "end" }, s); a.textContent = clip(lb.get(u.p), Math.floor(ml / 7.2));
     const w = Math.max(2, (W - ml - 60) * u.n / mx); const r = el("rect", { x: ml, y: y + 3, width: w, height: 18, rx: 4, fill: col(group_of(u.p)) }, s);
     const v = el("text", { x: ml + w + 6, y: y + 16 }, s); v.textContent = nf(u.n);
     r.addEventListener("pointermove", (ev) => tip(box, ev, [u.p, nf(u.n)])); r.addEventListener("pointerleave", () => untip(box)); });
@@ -205,9 +209,33 @@ function trust() {
   const ks = Object.keys(D.trust); if (!ks.length) { box.textContent = t("trust_none"); return; }
   table("trust", ["marker", "count"], ks.map((k) => [k, D.trust[k]]));
 }
+function warn() {
+  const box = document.getElementById("warn"), bad = Object.entries(D.check || {}).filter(([, v]) => v.uyari);
+  box.hidden = !bad.length; box.textContent = bad.length ? t("warn") + " " + bad.map(([k, v]) => `${k} (${nf(v.okunan ?? 0)} / ${nf(v.kaba)})`).join(", ") : "";
+  const sec = document.getElementById("check-sec"), ks = Object.entries(D.check || {}); sec.hidden = !ks.length;
+  if (ks.length) table("check", ["lang", "crude", "read", "status"], ks.map(([k, v]) => [k, v.kaba, v.okunan, t(v.uyari ? "gap" : "in_step")]));
+}
+function cones() {
+  const box = document.getElementById("cones"), C = D.cones, sum = document.getElementById("cones-sum");
+  if (!C || !C.top.length) { sum.textContent = ""; box.textContent = t("cones_none"); return; }
+  sum.textContent = `${nf(C.roots)} ${t("cones_sum")} ${nf(C.union_files)} / ${nf(C.total_files)} ${t("files")} · ${nf(C.lone)} ${t("cones_lone")} · ${t("cones_chain")} ${nf(C.chain)} ${t("files")}`
+    + C.named.map((n) => ` · ${last(n.root)}: ${nf(n.outside)} ${t("cone_out")}`).join("");
+  const W = Math.max(box.clientWidth, 320), H = C.top.length * 28 + 8, ml = Math.min(W * .42, 300), lb = labels(C.top.map((x) => x.root));
+  const s = svgIn(box, W, H, t("cones"));
+  C.top.forEach((x, i) => { const y = 4 + i * 28, a = el("text", { x: ml - 8, y: y + 15, "text-anchor": "end" }, s); a.textContent = clip(lb.get(x.root), Math.floor(ml / 7.2));
+    const share = x.lines / C.total_lines, w = Math.max(2, (W - ml - 110) * share), r = el("rect", { x: ml, y: y + 3, width: w, height: 18, rx: 4, fill: "var(--c0)" }, s);
+    const v = el("text", { x: ml + w + 6, y: y + 16 }, s); v.textContent = `%${Math.round(100 * share)} · ${nf(x.files)} ${t("files")}`;
+    r.addEventListener("pointermove", (ev) => tip(box, ev, [x.root, nf(x.files) + " " + t("files") + " · " + nf(x.lines) + " " + t("lines")])); r.addEventListener("pointerleave", () => untip(box)); });
+}
+function copies() {
+  const C = D.copies, sum = document.getElementById("copies-sum");
+  if (!C || !C.multi) { sum.textContent = ""; document.getElementById("copies").textContent = t(C ? "copies_none" : "not_measured"); return; }
+  sum.textContent = `${nf(C.same)} ${t("copy_same")} · ${nf(C.differ)} ${t("copy_differ")} · ${nf(C.apart)} ${t("copy_apart")}`;
+  table("copies", ["name", "kind", "files"], C.rows.map((x) => [x.name, t(x.same ? "copy_same" : "copy_differ"), x.files]));
+}
 function draw() {
-  texts(); tiles(); legend(); order(); docs(); block(); scatter(); tree(); matrix(); depth(); used(); trust();
-  if (Object.keys(D.langs).length) table("langs", ["lang", "resolved", "external", "unresolved"], Object.entries(D.langs).map(([k, v]) => [k, v.K, v.dis, v.miss]));
+  texts(); tiles(); legend(); order(); docs(); block(); scatter(); tree(); matrix(); depth(); used(); trust(); warn(); cones(); copies();
+  if (Object.keys(D.langs).length) table("langs", ["lang", "resolved", "external", "unresolved", "unread"], Object.entries(D.langs).map(([k, v]) => [k, v.K, v.dis, v.miss, v.unread]));
   else document.getElementById("langs").textContent = t("langs_none");
   table("hot", ["file", "commits", "changed", "lines", "people"], D.hot && D.hot.map((h) => [h.p, h.c, h.ch, h.l, h.pp]));
   const more = document.getElementById("more"); more.hidden = !D.modules_cut; more.textContent = nf(D.modules_cut) + " " + t("more");
@@ -215,6 +243,6 @@ function draw() {
 document.querySelectorAll(".sw button").forEach((b) => b.addEventListener("click", () => { L = b.dataset.lang; try { localStorage.setItem("rontgen-pano-lang", L); } catch (e) {} draw(); }));
 document.getElementById("block-all").addEventListener("change", (e) => { showAll = e.target.checked; block(); });
 document.getElementById("filter").addEventListener("change", (e) => { sel = e.target.value; scatter(); tree(); });
-let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { scatter(); tree(); matrix(); depth(); used(); }, 150); });
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { scatter(); tree(); matrix(); depth(); used(); cones(); }, 150); });
 draw();
 })();

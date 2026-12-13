@@ -6,7 +6,7 @@
   "budgets": {
     "T0": 306,
     "T1": 4200,
-    "T2": 10300
+    "T2": 10650
   },
   "runs": {
     "full": {
@@ -17,14 +17,14 @@
         "skill/rontgen/references/belgeler.md",
         "skill/rontgen/references/teslim.md"
       ],
-      "ceiling": 10500
+      "ceiling": 10900
     },
     "measure_only": {
       "files": [
         "skill/rontgen/SKILL.md",
         "skill/rontgen/references/olcum.md"
       ],
-      "ceiling": 5100
+      "ceiling": 5500
     },
     "probe": {
       "files": [
@@ -34,5 +34,6 @@
       "ceiling": 4800
     }
   },
-  "_t2_raised": "2026-11-14: 9500 -> 10300 on purpose: session-log template (belgeler.md 9) and ozel-dil.md, both new capabilities asked for by the owner."
+  "_t2_raised": "2026-11-14: 9500 -> 10300 on purpose: session-log template (belgeler.md 9) and ozel-dil.md, both new capabilities asked for by the owner.",
+  "_raised_2026_12_14": "T2 10300 -> 10650, full 10500 -> 10900, measure_only 5100 -> 5500 on purpose: olcum.md gained one section (about 340 tokens) for capabilities the owner asked for -- import readers for every language with a cross count, dependency cones, names defined in several files, fark.py. The headroom before was 17 tokens."
 }

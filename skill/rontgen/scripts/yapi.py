@@ -56,7 +56,7 @@ from ortak import uzun_yol, EXTRA, cycles, entry_match, entry_order, excluded_li
 import dil  # noqa: E402
 from sonda import kor_noktalar, load_probes, probe_ends
 import c_dili
-import betik_dili, go_dili, jvm_dili, lean_dili, orm_dili, ozel_dil  # noqa: E401,E402
+import betik_dili, cs_dili, denetim, go_dili, jvm_dili, lean_dili, orm_dili, ozel_dil  # noqa: E401,E402
 import rust_dili
 from yapi_rapor import render  # noqa: E402
 
@@ -246,7 +246,7 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
         e, cnt, roots = betik_dili.web_edges(wf, known, web_manifests); hard |= e
         lang["web"] = {"files": len(wf), "crates": roots, "uses": cnt, "file_edges": len(e)}
     for fam, mod, manifest in (("rs", rust_dili, "**/Cargo.toml"), ("go", go_dili, "**/go.mod"), ("java", jvm_dili, "**/pom.xml"),
-                              ("lean", lean_dili, "**/lakefile.*")):
+                              ("lean", lean_dili, "**/lakefile.*"), ("cs", cs_dili, "**/*.csproj")):
         lf = {p: t for p, (f, t) in files.items() if f == fam}
         if lf:
             e, cnt, roots = mod.edges(lf, known, read_all(manifest)); hard |= e
@@ -322,7 +322,12 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
         "cycles": cyc_k, "cycle_candidates": cyc_h,
         "blind_spots": kor_noktalar({p: t for p, (f, t) in files.items() if f not in ("sql", EXTRA) and not is_test(p)}),
         "probes": probe_notes, "c": c_note, "rust": lang.get("rs"), "go": lang.get("go"), "java": lang.get("java"),
-        "lean": lang.get("lean"), "ozel": lang.get("ozel"), "python": lang.get("py"), "web": lang.get("web"),
+        "lean": lang.get("lean"), "ozel": lang.get("ozel"), "python": lang.get("py"), "web": lang.get("web"), "csharp": lang.get("cs"),
+        "import_check": denetim.cross_count(files, dict({f: v["uses"]["satir"] for f, v in lang.items() if "satir" in v["uses"]},
+                                                        **({"c": sum(c_note["includes"].values())} if c_note else {}))),
+        "cones": denetim.cones(hard, {p: t.count("\n") + 1 for p, (_, t) in files.items()}, {p for p, (f, _) in files.items() if f not in ("sql", EXTRA)},
+                               cfg.get("cones", ())),
+        "copies": denetim.copies(outlines, texts, lambda p: files[p][0], is_test),
         "most_used_files": [{"path": p, "used_by": n} for p, n in ranked(file_in)[:top]],
         "entry_depth": entry_depth(hard, mains + [x["path"] for x in entry_fns],
                                    {p for p, (f, _) in files.items() if f not in ("sql", EXTRA)}),
@@ -501,6 +506,7 @@ def main() -> int:
     p.add_argument("--out", help="yapi.md ve yapi.json buraya yazilir; verilmezse ekrana")
     p.add_argument("--edges", type=int, default=40, help="semada cizilecek en guclu bag sayisi")
     p.add_argument("--top", type=int, default=8)
+    p.add_argument("--koni", action="append", default=[], help="bu dosyanin bagimlilik konisi de yazilir")
     p.add_argument("--lang", help="rapor dili: tr-ascii (varsayilan), tr, en; verilmezse config'teki report_lang")
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args()
@@ -510,6 +516,7 @@ def main() -> int:
     probes, perr = ([], []) if errors else load_probes(a.repo, cfg)
     if errors or perr:
         print("\n".join("olculmedi: " + e for e in errors + perr)); return 2
+    cfg["cones"] = [k.replace("\\", "/") for k in a.koni] or cfg.get("cones", [])
     try:
         r = build(a.repo, cfg, a.top, probes)
     except RuntimeError as e:

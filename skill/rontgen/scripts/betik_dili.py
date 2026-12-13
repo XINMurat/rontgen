@@ -47,7 +47,7 @@ TRAILING_COMMA = re.compile(r",(\s*[}\]])")
 
 
 def _new_counts() -> dict:
-    return {"K": 0, "dis": 0, "belirsiz": 0, "cozulemeyen": 0, "varlik": 0, "taninmayan": 0}
+    return {"K": 0, "dis": 0, "belirsiz": 0, "cozulemeyen": 0, "varlik": 0, "taninmayan": 0, "satir": 0}
 
 
 def _finish(counts: dict, missed: list, unread: list) -> dict:
@@ -105,6 +105,8 @@ def py_edges(files: dict, known) -> tuple:
         return None
 
     for p, text in files.items():
+        bare = PY_COMMENT.sub("", text)
+        counts["satir"] += len(PY_FROM.findall(bare)) + len(PY_IMPORT.findall(bare))
         for level, mod, names in py_imports(text):
             find = (lambda n: relative(p, level, n)) if level else absolute
             wanted = [f"{mod}.{n}" if mod else n for n in names] if names else [mod]
@@ -183,6 +185,7 @@ def web_edges(files: dict, known, manifests: dict) -> tuple:
     counts["taninmayan"] = len(bad)
     for p, text in files.items():
         specs, odd = web_imports(text)
+        counts["satir"] += len(specs)
         for form in odd:
             counts["taninmayan"] += 1; unread.append(f"{p}: {form}")
         for spec in specs:
@@ -235,7 +238,8 @@ def self_test() -> int:
 
     web = ("import a from './a'\nimport './yan'\nexport * from \"./b.js\"\nconst c = require('./c')\nconst d = await import('./d')\n"
            "import e from '@/lib/e'\nimport f from '@acme/ortak'\nimport g from 'react'\nimport './stil.css'\nimport h from './yok'\n"
-           "// import z from './yorum'\nconst u = 'http://x/y'; import k from './k'\nconst v = require(ad)\nclass S { import(data: Kayit) {} }\nx.import(y)\nimport t from 'src/lib/e'\n")
+           "// import z from './yorum'\nconst u = 'http://x/y'; import k from './k'\nconst v = require(ad)\n"
+           "class S { import(data: Kayit) {} }\nx.import(y)\nimport t from 'src/lib/e'\n")
     kn = {"src/m.ts", "src/a.ts", "src/yan.js", "src/b.ts", "src/c/index.js", "src/d.tsx", "src/lib/e.ts", "paket/ortak/src/index.ts",
           "src/k.ts"}
     man = {"tsconfig.json": '{\n  // yorum\n  "compilerOptions": {"baseUrl": ".", "paths": {"@/*": ["src/*"],}},\n}',

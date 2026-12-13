@@ -15,6 +15,7 @@ import re
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # runs under python -I too: siblings are found by path
 import c_dili
+import denetim
 from ortak import excluded_lines, thresholds_line
 
 
@@ -29,6 +30,7 @@ def render(r: dict, max_edges: int, sources: dict, cfg: dict) -> str:
          "vekildir: yaygin bir sozcuk sahte ok uretir, yansima ve bagimlilik enjeksiyonu hic ok uretmez.", "",
          "- Ayarlar: " + thresholds_line(cfg, sources, ("module_depth", "weak_edge")), "",
          "## Olcume girmeyenler", ""] + excluded_lines(r["excluded"]) + ["", "## Blok semasi", "", "```mermaid", "flowchart LR"]
+    o[2:2] = denetim.warning(r)
     drawn = [e for e in r["edges"] if not e["weak"]][:max_edges]
     used = {e["from"] for e in drawn} | {e["to"] for e in drawn}
     for m, v in r["modules"].items():
@@ -80,14 +82,18 @@ def render(r: dict, max_edges: int, sources: dict, cfg: dict) -> str:
     o += c_dili.render(r["c"]) if r["c"] else []
     for key, title, roots in (("rust", "Rust `mod` / `use`", "crate'ler"), ("go", "Go `import`", "moduller (go.mod)"),
                               ("java", "Java/Kotlin `import`", "kaynak kokleri"), ("lean", "Lean `import`", "kaynak kokleri (lakefile)"),
-                              ("python", "Python `import`", "paketler"), ("web", "JS / TS `import`", "takma adlar (tsconfig, package.json)"),
+                              ("csharp", "C# `using`", "kok ad alanlari"), ("python", "Python `import`", "paketler"),
+                              ("web", "JS / TS `import`", "takma adlar (tsconfig, package.json)"),
                               ("ozel", "Projeye ozgu dil (config) `import`", "diller")):
         rn = r.get(key)
         o += ([f"## {title} baglari", "", f"{rn['files']} dosya, {roots}: {', '.join(rn['crates']) or 'bildirim bulunamadi'}. "
               f"`[K]` cozulen: {rn['uses']['K']} (dosya bagi {rn['file_edges']}); depo disi (dis, bag yok): {rn['uses']['dis']}; "
               f"**cozulemeyen** (kor nokta): {rn['uses']['cozulemeyen']}."
               + (f" Birden cok adayli (belirsiz, bag yok): {rn['uses']['belirsiz']}; kaynak olmayan dosya (varlik): {rn['uses']['varlik']}."
-                 if "varlik" in rn["uses"] else "")]
+                 if "varlik" in rn["uses"] else "")
+              + (f" Depoda bildirilen ama tipi kullanilmayan `using` (bos): {rn['uses']['bos']}; yonergesiz, ayni ad alanindan bag: "
+                 f"{rn['uses']['ayni_ad_alani']}; erisimde birden cok dosyada bildirilen ad (belirsiz, bag yok): {rn['uses']['belirsiz']}."
+                 if "bos" in rn["uses"] else "")]
               + ([f"Cozulemeyen ornekleri: " + "; ".join(f"`{x}`" for x in rn["uses"]["ornek"])] if rn["uses"].get("ornek") else [])
               + ([f"**Taninmayan import satiri** (kor nokta; okunmadi, bag sayilmadi): {rn['uses']['taninmayan']}. Ornekler: "
                   + "; ".join(f"`{x}`" for x in rn["uses"].get("taninmayan_ornek", []))] if rn["uses"].get("taninmayan") else []) + [""]
@@ -97,6 +103,7 @@ def render(r: dict, max_edges: int, sources: dict, cfg: dict) -> str:
         o += ["## Lean guven envanteri `[H]`", "", "Cekirdegin kanit gormeden kabul ettigi yerler (kesin liste Lean'de `#print axioms`):", ""]
         table(["Tur", "Sayi", "Ornekler"], [(k, v["say"], ", ".join(f"`{x}`" for x in v["ornek"])) for k, v in gv.items()] or [("-", 0, "hic yok")])
         o += [""]
+    o += denetim.render(r)
     ed = r.get("entry_depth")
     o += ["## Giris noktasindan derinlik `[K]`", ""]
     if ed:
