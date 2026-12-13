@@ -28,13 +28,17 @@ import posixpath
 import re
 import sys
 
-IMPORT = re.compile(r"^\s*import\s+(.+)$", re.M)
+# Lean's module system (`module` files) writes `public import`, `meta import`, `public meta import`, `import all`.
+# Reading only the bare form dropped 443 of 738 links on one release, and reported none of them missing.
+IMPORT = re.compile(r"^[ \t]*(?:(?:public|private|meta)[ \t]+)*import[ \t]+(.+)$", re.M)
+IMPORT_ANY = re.compile(r"^[ \t]*(?:[a-z_]+[ \t]+)*import[ \t]+\S.*$", re.M)   # anything that looks like an import line
+IMPORT_WORDS = ("runtime", "all")
 SRC_DIR_LEAN = re.compile(r"srcDir\s*:=\s*\"([^\"]+)\"")
 SRC_DIR_TOML = re.compile(r"^\s*srcDir\s*=\s*\"([^\"]+)\"", re.M)
-MODS = r"(?:(?:private|protected|noncomputable|partial|unsafe|nonrec|scoped|local)\s+)*"
+MODS = r"(?:(?:public|meta|private|protected|noncomputable|partial|unsafe|nonrec|scoped|local)\s+)*"
 DECL = re.compile(r"^([ \t]*)(?:@\[[^\]]*\]\s*)?" + MODS +
                   r"(theorem|lemma|def|abbrev|structure|class|inductive|instance|axiom|opaque|example)\b[ \t]*([^\s:({\[]*)", re.M)
-SCOPE = re.compile(r"^\s*(namespace|section|end)\b[ \t]*(\S*)", re.M)
+SCOPE = re.compile(r"^\s*(?:@\[[^\]]*\][ \t]*)?(?:(?:public|private|noncomputable)[ \t]+)*(namespace|section|end)\b[ \t]*(\S*)", re.M)
 TRUST = [("sorry", re.compile(r"\bsorry\b")), ("admit", re.compile(r"\badmit\b")),
          ("axiom", re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?" + MODS + r"axiom\b", re.M)),
          ("opaque", re.compile(r"^\s*(?:@\[[^\]]*\]\s*)?" + MODS + r"opaque\b", re.M)),
@@ -64,8 +68,15 @@ def strip_comments(text: str) -> str:
 def imports(text: str) -> list:
     out = []
     for line in IMPORT.findall(strip_comments(text)):
-        out += [w for w in line.split() if w not in ("runtime",)]
+        out += [w for w in line.split() if w not in IMPORT_WORDS]
     return out
+
+
+def unread_imports(text: str) -> list:
+    """Lines that look like an import and that `imports` did not read: a form this file does not know yet."""
+    t = strip_comments(text)
+    read = {m.start() for m in IMPORT.finditer(t)}
+    return [m.group(0).strip() for m in IMPORT_ANY.finditer(t) if m.start() not in read]
 
 
 def roots(manifests: dict) -> list:
@@ -90,7 +101,7 @@ def edges(files: dict, known, manifests: dict):
             if rel:
                 mod = rel[:-5].replace("/", ".")
                 index.setdefault(mod, p); local_tops.add(mod.split(".")[0])
-    out, counts, missed, trust = set(), {"K": 0, "dis": 0, "cozulemeyen": 0}, [], {}
+    out, counts, missed, trust, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0}, [], {}, []
     for p, text in files.items():
         for imp in imports(text):
             hit = index.get(imp)
@@ -100,9 +111,12 @@ def edges(files: dict, known, manifests: dict):
                 counts["cozulemeyen"] += 1; missed.append(f"{p}: import {imp}")
             elif not hit:
                 counts["dis"] += 1
+        for line in unread_imports(text):
+            counts["taninmayan"] += 1; unread.append(f"{p}: {line}")
         for kind, ln in inventory(text):
             trust.setdefault(kind, []).append(f"{p}:{ln}")
     counts["ornek"] = sorted(missed)[:10]
+    counts["taninmayan_ornek"] = sorted(unread)[:10]
     counts["guven"] = {k: {"say": len(v), "ornek": sorted(v)[:10]} for k, v in sorted(trust.items())}
     return out, counts, rs
 
@@ -146,6 +160,15 @@ def self_test() -> int:
            "private lemma yard : True := trivial\naxiom varsayim : False\n"
            "@[implemented_by hizli] def yavas : Nat := 0\ninstance : Inhabited Nat := ⟨0⟩\nend Proj\n")
     check("import: coklu ad, ic ice yorum sayilmaz", imports(src) == ["Mathlib.Analysis.Complex.Basic", "Proj.Lemmas", "Proj.Yok"])
+    mod = ("module\n\npublic import Proj.A\nimport Proj.B\npublic meta import Proj.C\nmeta import Proj.D\nimport all Proj.E\n"
+           "weird import Proj.F\n@[expose] public section\nnamespace Proj\npublic theorem t : True := trivial\nend Proj\n")
+    check("import: public / meta / all bicimleri okunur", imports(mod) == ["Proj.A", "Proj.B", "Proj.C", "Proj.D", "Proj.E"])
+    check("import: taninmayan bicim atlanmaz, sayilir", unread_imports(mod) == ["weird import Proj.F"] and unread_imports(src) == [])
+    em, cm, _ = edges({"Proj/M.lean": mod}, {"Proj/M.lean", "Proj/A.lean", "Proj/B.lean", "Proj/C.lean", "Proj/D.lean", "Proj/E.lean"}, {})
+    check("modul dosyasi: bes bag [K], bir taninmayan", cm["K"] == 5 and len(em) == 5 and cm["taninmayan"] == 1
+          and cm["taninmayan_ornek"] == ["Proj/M.lean: weird import Proj.F"])
+    check("iskelet: public section ve public theorem", [(k, n, d) for _, d, k, n in outline(mod, lambda t, p: t.count("\n", 0, p) + 1)]
+          == [("namespace", "Proj", 1), ("theorem", "t", 2)])
     check("lakefile srcDir koku eklenir", roots({"lakefile.lean": 'package p where\n  srcDir := "src"\n'}) == [".", "src"])
     known = {"src/Proj/Main.lean", "src/Proj/Lemmas.lean"}
     e, c, _ = edges({"src/Proj/Main.lean": src}, known, {"lakefile.toml": 'name = "p"\nsrcDir = "src"\n'})

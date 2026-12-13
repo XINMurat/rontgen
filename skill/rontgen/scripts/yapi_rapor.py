@@ -80,12 +80,17 @@ def render(r: dict, max_edges: int, sources: dict, cfg: dict) -> str:
     o += c_dili.render(r["c"]) if r["c"] else []
     for key, title, roots in (("rust", "Rust `mod` / `use`", "crate'ler"), ("go", "Go `import`", "moduller (go.mod)"),
                               ("java", "Java/Kotlin `import`", "kaynak kokleri"), ("lean", "Lean `import`", "kaynak kokleri (lakefile)"),
+                              ("python", "Python `import`", "paketler"), ("web", "JS / TS `import`", "takma adlar (tsconfig, package.json)"),
                               ("ozel", "Projeye ozgu dil (config) `import`", "diller")):
         rn = r.get(key)
         o += ([f"## {title} baglari", "", f"{rn['files']} dosya, {roots}: {', '.join(rn['crates']) or 'bildirim bulunamadi'}. "
               f"`[K]` cozulen: {rn['uses']['K']} (dosya bagi {rn['file_edges']}); depo disi (dis, bag yok): {rn['uses']['dis']}; "
-              f"**cozulemeyen** (kor nokta): {rn['uses']['cozulemeyen']}."]
-              + ([f"Cozulemeyen ornekleri: " + "; ".join(f"`{x}`" for x in rn["uses"]["ornek"])] if rn["uses"].get("ornek") else []) + [""]
+              f"**cozulemeyen** (kor nokta): {rn['uses']['cozulemeyen']}."
+              + (f" Birden cok adayli (belirsiz, bag yok): {rn['uses']['belirsiz']}; kaynak olmayan dosya (varlik): {rn['uses']['varlik']}."
+                 if "varlik" in rn["uses"] else "")]
+              + ([f"Cozulemeyen ornekleri: " + "; ".join(f"`{x}`" for x in rn["uses"]["ornek"])] if rn["uses"].get("ornek") else [])
+              + ([f"**Taninmayan import satiri** (kor nokta; okunmadi, bag sayilmadi): {rn['uses']['taninmayan']}. Ornekler: "
+                  + "; ".join(f"`{x}`" for x in rn["uses"].get("taninmayan_ornek", []))] if rn["uses"].get("taninmayan") else []) + [""]
               if rn else [])
     gv = (r.get("lean") or {}).get("uses", {}).get("guven")
     if r.get("lean"):
