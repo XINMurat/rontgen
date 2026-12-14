@@ -100,6 +100,8 @@ def can_fail():
                 if not salt:
                     continue
                 os.remove(os.path.join(dst, ".forbidden-terms")); env["RONTGEN_LEAK_SALT"] = salt
+            elif gate == "sizinti" and os.path.exists(os.path.join(dst, ".leak-salt")):
+                os.remove(os.path.join(dst, ".leak-salt"))   # the salted gate reads this file and would go red first
             red = run(dst, quiet=True, env=env)
             good = red == gate
             ok &= good

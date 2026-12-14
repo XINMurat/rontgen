@@ -48,6 +48,8 @@
         ["go.uses.cozulemeyen", "==", 0],
         ["go.uses.taninmayan", "==", 0],
         ["import_check.go.uyari", "==", false],
+        ["web.uses.satir", "==", 1158],
+        ["import_check.web.uyari", "==", false],
         [
           "cycles",
           "==",
