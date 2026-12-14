@@ -2,26 +2,10 @@
   "kendi": {
     "config": {},
     "expect": [
-      [
-        "python.uses.K",
-        ">=",
-        30
-      ],
-      [
-        "python.uses.cozulemeyen",
-        "==",
-        0
-      ],
-      [
-        "python.uses.belirsiz",
-        "==",
-        0
-      ],
-      [
-        "import_check.py.uyari",
-        "==",
-        false
-      ],
+      ["python.uses.K", ">=", 30],
+      ["python.uses.cozulemeyen", "==", 0],
+      ["python.uses.belirsiz", "==", 0],
+      ["import_check.py.uyari", "==", false],
       [
         "cycles",
         "==",
@@ -34,94 +18,36 @@
       "name": "openai/math abc (Lean, module system: public import)",
       "url": "https://github.com/openai/math.git",
       "commit": "0a7d702ba75db81ba09de7600adeefcd637588c1",
-      "sparse": [
-        "lean/OAI/NumberTheory/ABC/",
-        "lean/OAI/NumberTheory/ABC.lean",
-        "lean/lakefile.lean",
-        "lean/lean-toolchain"
-      ],
+      "sparse": ["lean/OAI/NumberTheory/ABC/", "lean/OAI/NumberTheory/ABC.lean", "lean/lakefile.lean", "lean/lean-toolchain"],
       "dir": "lean",
       "config": {
         "module_depth": 5
       },
-      "cones": [
-        "OAI/NumberTheory/ABC/Main.lean",
-        "OAI/NumberTheory/ABC/Effective/Main.lean"
-      ],
+      "cones": ["OAI/NumberTheory/ABC/Main.lean", "OAI/NumberTheory/ABC/Effective/Main.lean"],
       "expect": [
-        [
-          "lean.files",
-          "==",
-          333
-        ],
-        [
-          "lean.uses.K",
-          "==",
-          738
-        ],
-        [
-          "lean.uses.cozulemeyen",
-          "==",
-          133
-        ],
-        [
-          "lean.uses.taninmayan",
-          "==",
-          0
-        ],
-        [
-          "import_check.lean.uyari",
-          "==",
-          false
-        ],
-        [
-          "cones.named.0.files",
-          "==",
-          239
-        ],
-        [
-          "cones.named.1.files",
-          "==",
-          289
-        ]
+        ["lean.files", "==", 333],
+        ["lean.uses.K", "==", 738],
+        ["lean.uses.cozulemeyen", "==", 133],
+        ["lean.uses.taninmayan", "==", 0],
+        ["import_check.lean.uyari", "==", false],
+        ["cones.named.0.files", "==", 239],
+        ["cones.named.1.files", "==", 289]
       ]
     },
     {
       "name": "evanw/esbuild (Go: imports before the first declaration, test-only package cycles)",
       "url": "https://github.com/evanw/esbuild.git",
       "commit": "f6058f8364fe7ab91ca57a83e02577ed74c9cae4",
-      "sparse": [
-        "/*"
-      ],
+      "sparse": ["/*"],
       "dir": ".",
       "config": {},
       "cones": [],
       "expect": [
-        [
-          "go.files",
-          "==",
-          156
-        ],
-        [
-          "go.uses.K",
-          "==",
-          389
-        ],
-        [
-          "go.uses.cozulemeyen",
-          "==",
-          0
-        ],
-        [
-          "go.uses.taninmayan",
-          "==",
-          0
-        ],
-        [
-          "import_check.go.uyari",
-          "==",
-          false
-        ],
+        ["go.files", "==", 156],
+        ["go.uses.K", "==", 389],
+        ["go.uses.cozulemeyen", "==", 0],
+        ["go.uses.taninmayan", "==", 0],
+        ["import_check.go.uyari", "==", false],
         [
           "cycles",
           "==",
@@ -133,76 +59,32 @@
       "name": "helix-editor/helix (Rust: re-exported crates, enum variants, glob re-exports)",
       "url": "https://github.com/helix-editor/helix.git",
       "commit": "ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4",
-      "sparse": [
-        "/*"
-      ],
+      "sparse": ["/*"],
       "dir": ".",
       "config": {},
       "cones": [],
       "expect": [
-        [
-          "rust.files",
-          "==",
-          254
-        ],
-        [
-          "rust.uses.K",
-          "==",
-          2284
-        ],
-        [
-          "rust.uses.cozulemeyen",
-          "==",
-          14
-        ],
-        [
-          "rust.uses.taninmayan",
-          "==",
-          0
-        ],
-        [
-          "import_check.rs.uyari",
-          "==",
-          false
-        ]
+        ["rust.files", "==", 254],
+        ["rust.uses.K", "==", 2284],
+        ["rust.uses.cozulemeyen", "==", 14],
+        ["rust.uses.taninmayan", "==", 0],
+        ["import_check.rs.uyari", "==", false]
       ]
     },
     {
       "name": "square/okhttp (Kotlin: Companion members, top-level functions, same path under another package)",
       "url": "https://github.com/square/okhttp.git",
       "commit": "86886b5856552ad9f2a1276521b39ca8d767da8a",
-      "sparse": [
-        "/*"
-      ],
+      "sparse": ["/*"],
       "dir": ".",
       "config": {},
       "cones": [],
       "expect": [
-        [
-          "java.files",
-          "==",
-          648
-        ],
-        [
-          "java.uses.K",
-          "==",
-          2740
-        ],
-        [
-          "java.uses.cozulemeyen",
-          "==",
-          1
-        ],
-        [
-          "java.uses.belirsiz",
-          "==",
-          69
-        ],
-        [
-          "java.uses.taninmayan",
-          "==",
-          0
-        ],
+        ["java.files", "==", 648],
+        ["java.uses.K", "==", 2740],
+        ["java.uses.cozulemeyen", "==", 1],
+        ["java.uses.belirsiz", "==", 69],
+        ["java.uses.taninmayan", "==", 0],
         [
           "cycles",
           "==",
@@ -214,33 +96,15 @@
       "name": "google/gson (Java: generated protobuf classes stay unresolved)",
       "url": "https://github.com/google/gson.git",
       "commit": "b222bd63834fe33649c621ecf25b8b1d1f9b0640",
-      "sparse": [
-        "/*"
-      ],
+      "sparse": ["/*"],
       "dir": ".",
       "config": {},
       "cones": [],
       "expect": [
-        [
-          "java.files",
-          "==",
-          271
-        ],
-        [
-          "java.uses.K",
-          "==",
-          1148
-        ],
-        [
-          "java.uses.cozulemeyen",
-          "==",
-          20
-        ],
-        [
-          "java.uses.taninmayan",
-          "==",
-          0
-        ],
+        ["java.files", "==", 271],
+        ["java.uses.K", "==", 1148],
+        ["java.uses.cozulemeyen", "==", 20],
+        ["java.uses.taninmayan", "==", 0],
         [
           "cycles",
           "==",
