@@ -303,9 +303,12 @@ def build(repo: str, cfg: dict, top: int, probes=()) -> dict:
     for (a, b) in strong_soft:
         fan[a]["out_h"] += 1; fan[b]["in_h"] += 1
     file_in = Counter(b for _, b in hard | soft)
-    cyc_k = cycles(list(mod_hard))
+    live = agg({(a, b) for a, b in hard if not is_test(a)})      # a test may import both ways (Go's `x_test` packages do): not a cycle of the code
+    for e in project_edges(repo, depth):
+        live[e] += 1
+    cyc_k = cycles(list(live))
     cyc_h = [{"modules": g, "thinnest": min((mod_soft[(a, b)] for a in g for b in g if (a, b) in strong_soft), default=None)}
-             for g in cycles(list(mod_hard) + list(strong_soft)) if g not in cyc_k]
+             for g in cycles(list(live) + list(strong_soft)) if g not in cyc_k]
     prefix = Counter()
     for rs in routes.values():
         for _, _, path in rs:

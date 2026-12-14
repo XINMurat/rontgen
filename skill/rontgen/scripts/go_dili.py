@@ -14,6 +14,15 @@ third-party imports are counted, never drawn.
 
 A `replace ... => ./local` in go.mod is honoured. Build tags are not read:
 a file excluded on one platform still counts as part of its package.
+
+Checked on a real repository (a bundler, 156 Go files) the first unread-import
+count said 1167 lines were not read, more than the file has imports. Two
+causes, both fixed here. Go allows imports only before the first declaration,
+and that repository's tests hold JavaScript sources in raw strings, full of
+lines that begin with `import`: the text is now cut at the first `func`,
+`var`, `const` or `type`. And the read positions were compared at the wrong
+offset, so every `import (` counted as unread. A package import never reaches
+the package's `_test.go` files, so those are no longer edge targets.
 """
 from __future__ import annotations
 
@@ -28,6 +37,14 @@ IMPORT_BLOCK = re.compile(r"^\s*import\s*\(([^)]*)\)", re.M | re.S)
 IN_BLOCK = re.compile(r'(?:^|;)\s*(?:[\w.]+\s+)?["`]([^"`\n]+)["`]', re.M)
 IMPORT_LINE = re.compile(r"^[ \t]*import\b[^\n]*", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+DECL = re.compile(r"^(?:func|var|const|type)\b", re.M)
+
+
+def head(text: str) -> str:
+    """The part of a Go file where imports may stand: up to the first declaration."""
+    t = COMMENT.sub(" ", text)
+    m = DECL.search(t)
+    return t[:m.start()] if m else t
 
 
 def modules(gomods: dict) -> dict:
@@ -44,7 +61,7 @@ def modules(gomods: dict) -> dict:
 
 
 def imports(text: str) -> list:
-    t = COMMENT.sub(" ", text)
+    t = head(text)
     out = IMPORT_ONE.findall(t)
     for block in IMPORT_BLOCK.findall(t):
         out += IN_BLOCK.findall(block)
@@ -53,10 +70,10 @@ def imports(text: str) -> list:
 
 def unread_imports(text: str) -> list:
     """`import` lines that neither the single nor the block form read."""
-    t = COMMENT.sub(" ", text)
-    read = {m.start() for rx in (IMPORT_ONE, IMPORT_BLOCK) for m in rx.finditer(t)}
-    return [m.group(0).strip()[:60] for m in IMPORT_LINE.finditer(t)
-            if not any(m.start() <= r <= m.end() or r <= m.start() < r + 1 for r in read)]
+    t = head(text)
+    read = [m.span() for rx in (IMPORT_ONE, IMPORT_BLOCK) for m in rx.finditer(t)]
+    word = lambda m: m.start() + m.group(0).index("import")          # the patterns may begin on an earlier blank line
+    return [m.group(0).strip()[:60] for m in IMPORT_LINE.finditer(t) if not any(a <= word(m) < b for a, b in read)]
 
 
 def edges(files: dict, known, gomods: dict):
@@ -64,7 +81,7 @@ def edges(files: dict, known, gomods: dict):
     mods = modules(gomods)
     by_dir = {}
     for p in known:
-        if p.endswith(".go"):
+        if p.endswith(".go") and not p.endswith("_test.go"):
             by_dir.setdefault(posixpath.dirname(p) or ".", []).append(p)
     out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0, "satir": 0}, [], []
     for p, text in files.items():
@@ -116,6 +133,12 @@ def self_test() -> int:
     g = 'package a\nimport _ "m/x"\nimport (\n"m/u"; "m/t"\n)\nimport `m/raw`\nimport foo\n'
     check("ham dizgi, noktali virgul okunur; okunmayan import satiri sayilir",
           imports(g) == ["m/x", "m/raw", "m/u", "m/t"] and unread_imports(g) == ["import foo"])
+    js = 'package a\n\nimport (\n\t"fmt"\n)\n\nfunc f() string {\n\treturn `\nimport x from "./y"\nimport "./z"\n`\n}\n'
+    check("ilk bildirimden sonrasi okunmaz: ham dizgideki `import` satirlari ne import ne okunmayan",
+          imports(js) == ["fmt"] and unread_imports(js) == [])
+    e3, c3, _ = edges({"a/x.go": 'package a\nimport "m/b"\n'}, {"a/x.go", "b/b.go", "b/b_test.go"}, {"go.mod": "module m\n"})
+    check("paket importu _test.go dosyasina bag cizmez; `import (` okunmayan sayilmaz",
+          e3 == {("a/x.go", "b/b.go")} and c3["taninmayan"] == 0)
     print(f"\n{sum(ok)}/{len(ok)} gecti")
     return 0 if all(ok) else 1
 

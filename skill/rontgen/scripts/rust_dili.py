@@ -31,6 +31,16 @@ the same repository, re-checked with the same seed, the cleaned [H] edges held
 `type Error = ...`, an enum variant `BloomAdd(...)`. Rust names its imports
 explicitly, so [K] from `use` covers what [H] was guessing at; Rust has no [H]
 name edges.
+
+Checked on a real repository (a text editor, 254 Rust files): 102 `use` lines
+were unresolved, and all of one kind. The crate root says
+`pub use other_crate::name;` and the rest of the crate writes
+`crate::name::Item`. There is no `name` module file, so the walk stopped. A
+name the file reached brings in with `use`, or declares as an inline
+`mod name { ... }` or as a type (`crate::m::Enum::Variant`), is now followed to
+that file: the dependency on it is real, the item itself may live outside the
+repository. A file with a glob re-export (`pub use other::*;`) may bring in
+any name, so a path through it is followed too.
 """
 from __future__ import annotations
 
@@ -104,8 +114,19 @@ def _expand(spec: str) -> list:
 class Tree:
     """Where each Rust file sits in its crate's module tree."""
 
-    def __init__(self, known, crate_dirs: dict):
-        self.known, self.crate_dirs = known, crate_dirs
+    def __init__(self, known, crate_dirs: dict, texts=None):
+        self.known, self.crate_dirs, self.texts, self._in = known, crate_dirs, texts or {}, {}
+
+    def brings(self, f: str, name: str) -> bool:
+        """Does file f make `name` a path segment without a module file: a `use` (re-export, alias) or an inline `mod name {`?"""
+        if f not in self._in:
+            t, names = self.texts.get(f, ""), set()
+            for spec in USE.findall(t):
+                names |= set(re.findall(r"\bas\s+(\w+)", spec)) | {segs[-1] for segs in _expand(spec)}
+            self._in[f] = names | set(re.findall(r"\b(?:mod|enum|struct|trait|type|union)[ \t]+(\w+)[^;{]*\{", t))
+            if re.search(r"\bpub[ \t]+use[ \t]+[^;]*\*[^;]*;", t):
+                self._in[f].add("*")                # `pub use other::*;`: any name may come in through it
+        return name in self._in[f] or "*" in self._in[f]
 
     def crate_of(self, path: str):
         best = None
@@ -149,7 +170,7 @@ class Tree:
             if not nxt:
                 break
             d, f, left = f"{d}/{left[0]}", nxt, left[1:]
-        return ("K", f) if len(left) <= 1 else ("cozulemeyen", None)
+        return ("K", f) if len(left) <= 1 or self.brings(f, left[0]) else ("cozulemeyen", None)
 
     def resolve_use(self, path: str, segs):
         """-> ('K', file) | ('dis', None) | ('cozulemeyen', None)"""
@@ -179,10 +200,10 @@ class Tree:
 
 def edges(files: dict, known, cargo: dict):
     """files = {path: text} of .rs files -> (edges set, counts, crate names)"""
-    tree = Tree(known, crates(cargo))
+    clean = {p: COMMENT_OR_STRING.sub(" ", text) for p, text in files.items()}
+    tree = Tree(known, crates(cargo), clean)
     out, counts, missed, unread = set(), {"K": 0, "dis": 0, "cozulemeyen": 0, "taninmayan": 0, "satir": 0}, [], []
-    for p, text in files.items():
-        t = COMMENT_OR_STRING.sub(" ", text)
+    for p, t in clean.items():
         read = {m.end() for rx in (MOD, USE) for m in rx.finditer(t)}
         counts["satir"] += len(read)
         for m in LOOSE.finditer(t):
@@ -248,6 +269,16 @@ def self_test() -> int:
           ("src/depo/kume.rs", "src/lib.rs") not in e and n["cozulemeyen"] == 2)
     check("bag: cozulemeyenler dosyasiyla listelenir", len(n["ornek"]) == 2 and all(": mod " in x or ": use " in x for x in n["ornek"])
           and any("yok" in x for x in n["ornek"]) and any("kayip" in x for x in n["ornek"]))
+    rx = {"src/lib.rs": "pub use {regex, dis_kut::agac};\nuse dis_kut::Uzun as Kisa;\nmod ic { pub struct S; }\nmod kul;\nmod yon;\n",
+          "src/kul.rs": ("use crate::agac::sorgu::Hata;\nuse crate::Kisa::Bir::Iki;\nuse crate::ic::alt::S;\nuse crate::yok::alt::T;\n"
+                        "use crate::yon::Yon::Ileri;\n"),
+          "src/yon.rs": "pub enum Yon { Ileri, Geri }\n"}
+    e4, c4, _ = edges(rx, set(rx), {"Cargo.toml": '[package]\nname = "k"\n'})
+    check("yeniden disa aktarim, takma ad, satir ici mod: adi getiren dosyaya bag; getirilmeyen ad cozulemeyen",
+          ("src/kul.rs", "src/lib.rs") in e4 and c4["cozulemeyen"] == 1 and c4["ornek"] == ["src/kul.rs: use crate::yok::alt::T"])
+    rg = {"src/lib.rs": "pub use dis_kut::*;\nmod kul;\n", "src/kul.rs": "use crate::istekler::Bir;\n"}
+    check("enum varyanti turun dosyasina; `pub use x::*` olan dosyadan gecen yol izlenir",
+          ("src/kul.rs", "src/yon.rs") in e4 and edges(rg, set(rg), {"Cargo.toml": '[package]\nname = "k"\n'})[1]["cozulemeyen"] == 0)
     t = "#[cfg(test)] mod tests;\nmod a { use crate::q; }\npub(in crate::a) mod q;\n"
     _, c2, _ = edges({"src/lib.rs": t}, {"src/lib.rs", "src/tests.rs", "src/q.rs"}, {"Cargo.toml": '[package]\nname = "k"\n'})
     check("oznitelikli mod, tek satirda ic use okunur; okunmayan sayilir", c2["K"] == 3 and c2["taninmayan"] == 0

@@ -252,8 +252,8 @@ changed (`BAYAT`): those are re-read, not patched.
 Draft 0.6. Local git only: no published repository, no bilingual docs, no CI.
 
 Measured so far (details in `references/kanit.md`): the core has run on
-repositories in C#, TypeScript, SQL, Python, C, Rust and Go; Java and Kotlin
-imports are exercised by self-tests only. On a large Rust repository three
+repositories in C#, TypeScript, SQL, Python, C, Rust, Go, Java, Kotlin and
+Lean. On a large Rust repository three
 runs of 0.6 covered 11.5 of 14 reference points on average (0.5: 9.1; the
 arm without the skill 4.5 to 6), held 19, 19 and 18 of 20 in a blind check
 (that arm 19 to 20), and a reader holding only the documents answered 4.7 of

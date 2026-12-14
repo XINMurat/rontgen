@@ -1,4 +1,4 @@
-> Kaynak: skill/rontgen/SKILL.md · sha256:5fde55b64a41 — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
+> Kaynak: skill/rontgen/SKILL.md · sha256:2a40ccfa0822 — bu sayfa o sürümün çevirisidir; kaynak İngilizce metindir.
 
 # Metodoloji — döngü
 
@@ -246,8 +246,8 @@ değişmiş dosyalara dayandığını bildirir (`BAYAT`): bunlar yamanmaz, yenid
 Taslak 0.6. Yalnız yerel git: yayımlanmış depo yok, iki dilli belge yok, CI yok.
 
 Şimdiye dek ölçülen (ayrıntılar `references/kanit.md` içinde): çekirdek C#,
-TypeScript, SQL, Python, C, Rust ve Go depolarında çalıştı; Java ve Kotlin
-importları yalnız öz-testlerle sınanıyor. Büyük bir Rust deposunda 0.6'nın üç
+TypeScript, SQL, Python, C, Rust, Go, Java, Kotlin ve Lean depolarında
+çalıştı. Büyük bir Rust deposunda 0.6'nın üç
 koşusu ortalama 14 referans noktasının 11.5'ini kapsadı (0.5: 9.1; beceri
 olmayan kol 4.5 ile 6), kör bir denetimde 20'nin 19, 19 ve 18'ini tuttu (o kol
 19 ile 20) ve yalnız belgeleri olan bir okuyucu 8'in 4.7'sini yanıtladı. Bir
