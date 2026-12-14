@@ -67,6 +67,8 @@ def cross_count(files: dict, read: dict) -> dict:
     crude = defaultdict(int)
     for _, (fam, text) in files.items():
         if fam in KABA:
+            if fam == "go":                         # imports stand before the first declaration; tests hold other languages in strings
+                text = re.split(r"^(?:func|var|const|type)\b", text, maxsplit=1, flags=re.M)[0]
             crude[fam] += len(KABA[fam].findall(text))
     out = {}
     for fam in sorted(set(crude) | set(read)):
