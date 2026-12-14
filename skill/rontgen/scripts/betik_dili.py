@@ -39,7 +39,14 @@ PY_COMMENT = re.compile(r"#[^\n]*")
 
 WEB_STATIC = re.compile(r"""(?:\bfrom|\bimport)\s*(['"])([^'"\n]+)\1""")
 WEB_CALL = re.compile(r"""(?<![.\w$])(require|import)\s*\(\s*(?:(['"`])([^'"`\n$]*)\2\s*[,)]|([^)\n]{0,60}))""")
-WEB_COMMENT = re.compile(r"/\*.*?\*/|(?<![:'\"`\\/])//[^\n]*", re.S)
+# Strings are matched first and kept: a glob in a string ("src/*") is not the start of a comment. On a bundler's
+# test script one such string hid 37 thousand characters, up to the next `*/`; the cross count caught it (934 of 1202).
+WEB_TOKEN = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|/\*.*?\*/|(?<![:\\/])//[^\n]*""", re.S)
+
+
+def web_clean(text: str) -> str:
+    """Comments out, strings kept."""
+    return WEB_TOKEN.sub(lambda m: m.group(1) or " ", text)
 WEB_EXT = (".ts", ".tsx", ".js", ".jsx", ".vue", ".mjs", ".cjs", ".mts", ".cts")
 WEB_SWAP = {".js": (".ts", ".tsx"), ".jsx": (".tsx",), ".mjs": (".mts",), ".cjs": (".cts",)}   # TypeScript ESM names the output file
 JSON_COMMENT = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.S)
@@ -168,7 +175,7 @@ def web_resolve(stem: str, known):
 
 def web_imports(text: str) -> tuple:
     """-> (specifiers, unread forms): static import / export-from, require() and import() with a literal."""
-    t = WEB_COMMENT.sub(" ", text)
+    t = web_clean(text)
     specs, unread = [s for _, s in WEB_STATIC.findall(t)], []
     for m in WEB_CALL.finditer(t):
         if m.group(3) is not None:
@@ -253,6 +260,9 @@ def self_test() -> int:
           {b for _, b in e} == kn - {"src/m.ts"} and c["K"] == 9 and al == ["@", "@acme/ortak"])
     check("web: dis, varlik, cozulemeyen, taninmayan ayri sayilir",
           (c["dis"], c["varlik"], c["cozulemeyen"], c["taninmayan"]) == (1, 1, 1, 2) and c["ornek"] == ["src/m.ts: ./yok"])
+    g = ("const g = ['src/*', \"lib/*\"];\nimport a from './a';\n/* import x from './yorum' */\nconst u = 'http://x/y'; // import z from './z'\n"
+         "const h = `tmp/*`;\nimport b from \"./b\"; /* son */\n")
+    check("dizgideki `/*` yorum baslatmaz; gercek yorumdaki import sayilmaz", web_imports(g)[0] == ["./a", "./b"])
     print(f"\n{sum(ok)}/{len(ok)} gecti")
     return 0 if all(ok) else 1
 
